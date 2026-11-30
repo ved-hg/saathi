@@ -10,7 +10,7 @@ const $ = s => document.querySelector(s);
 const S = {
   mode: "scene", lang: "auto", cond: "B", lastLang: "en",
   stream: null, busy: false, listening: false, question: "", pendingQ: null,
-  lastDetail: "", lastSpeak: "", log: []
+  lastDetail: "", lastSpeak: "", log: [], checks: 5
 };
 
 /* ---------- saved settings ---------- */
@@ -21,11 +21,12 @@ const store = {
 (() => {
   const saved = store.get("saathi", {});
   S.lang = saved.lang || "auto"; S.cond = saved.cond || "B"; S.lastLang = saved.lastLang || "en";
+  S.checks = [1, 3, 5].includes(saved.checks) ? saved.checks : 5;
   $("#phone").value = saved.phone || ""; $("#pid").value = saved.pid || ""; $("#task").value = saved.task || "";
   S.log = store.get("saathi_log", []);
 })();
 function persist() {
-  store.set("saathi", { lang: S.lang, cond: S.cond, lastLang: S.lastLang, phone: $("#phone").value, pid: $("#pid").value, task: $("#task").value });
+  store.set("saathi", { lang: S.lang, cond: S.cond, lastLang: S.lastLang, checks: S.checks, phone: $("#phone").value, pid: $("#pid").value, task: $("#task").value });
 }
 
 /* ---------- camera ---------- */
@@ -39,6 +40,7 @@ async function startCamera() {
 }
 function cameraAlive() { return S.stream && S.stream.getVideoTracks().some(t => t.readyState === "live"); }
 document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" && G.on) guideStop(false);
   if (document.visibilityState === "visible" && !cameraAlive()) startCamera();
 });
 startCamera();
@@ -85,7 +87,8 @@ const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch 
 function cue(kind) {
   try {
     if (kind === "high") { tone(784, 0, 0.3); vibrate(80); return 380; }                        // 1 beep: sure
-    if (kind === "low") { tone(440, 0, 0.13); tone(440, 0.22, 0.13); vibrate([60, 90, 60]); return 480; } // 2 beeps: not sure
+    if (kind === "mid") { tone(587, 0, 0.13); tone(587, 0.22, 0.13); vibrate([60, 90, 60]); return 480; } // 2 beeps: probably
+    if (kind === "low") { tone(330, 0, 0.6); vibrate([400]); return 680; }                     // 1 low long tone: not sure
     if (kind === "shutter") { tone(1200, 0, 0.05); vibrate(30); return 60; }                   // photo taken
   } catch (e) {}
   return 0;
@@ -119,6 +122,27 @@ function say(text) {
   wasBusy ? setTimeout(go, 80) : go();
 }
 function stopSpeech() { try { speechSynthesis.cancel(); } catch (e) {} }
+// Like say(), but resolves when the sentence has been spoken (with a time limit: some phones never fire onend).
+function sayP(text, rate) {
+  return new Promise(resolve => {
+    if (!text) return resolve();
+    S.lastSpeak = text;
+    if (!("speechSynthesis" in window)) return resolve();
+    let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
+    try { speechSynthesis.cancel(); } catch (e) {}
+    setTimeout(() => {
+      try {
+        utter = new SpeechSynthesisUtterance(text);
+        utter.lang = isHindi(text) ? "hi-IN" : "en-IN";
+        const v = pickVoice(utter.lang); if (v) utter.voice = v;
+        utter.rate = rate || 0.95;
+        utter.onend = fin; utter.onerror = fin;
+        speechSynthesis.speak(utter);
+      } catch (e) { fin(); }
+    }, 70);
+    setTimeout(fin, 1200 + text.length * 80);
+  });
+}
 // iOS / some Android builds only allow speech + audio after a first touch: unlock both on the first tap.
 let unlocked = false;
 document.addEventListener("pointerdown", () => {
@@ -131,14 +155,14 @@ function show(text, state, conf, interim, hazard) {
   const a = $("#answer"); a.textContent = text; a.lang = isHindi(text) ? "hi" : "en";
   $("#state").textContent = state || "";
   const card = $("#card"); card.classList.toggle("low", conf === "low"); card.classList.toggle("hz", !!hazard);
-  $("#pip").innerHTML = conf === "high" ? "<i></i>" : conf === "low" ? "<i></i><i></i>" : "";
+  $("#pip").innerHTML = conf === "high" ? "<i></i>" : (conf === "low" || conf === "mid") ? "<i></i><i></i>" : "";
   if (!interim) $("#detail").classList.remove("show");
 }
 const T = (en, hi) => (S.lang === "hi" || (S.lang === "auto" && S.lastLang === "hi")) ? hi : en;
 function tell(en, hi, state) { const t = T(en, hi); show(t, state); say(t); }
 
 /* ---------- ask the backend ---------- */
-async function callBackend(blob, question) {
+async function callBackend(blob, question, extra) {
   const fd = new FormData();
   fd.append("photo", blob, "photo.jpg");
   fd.append("question", question || "");
@@ -146,6 +170,8 @@ async function callBackend(blob, question) {
   fd.append("version", S.cond);
   fd.append("lang", S.lang);
   fd.append("last_lang", S.lastLang);
+  if (S.cond === "B") fd.append("checks", String(S.checks));
+  for (const k of ["views", "searched", "focus"]) if (extra && extra[k] !== undefined) fd.append(k, String(extra[k]));
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const r = await fetch(API_BASE + "/ask", { method: "POST", body: fd, signal: ctl.signal });
@@ -168,28 +194,35 @@ const ERR = {
   _: ["Something went wrong. Please tap again.", "कुछ गड़बड़ हुई। फिर से टैप कीजिए।"]
 };
 
-async function ask(question, blob) {
+async function ask(question, blob, extra) {
   if (S.busy) return;
   S.busy = true; stopSpeech(); cue("shutter");
   const img = blob || await grabFrame();
   if (!img) { S.busy = false; S.pendingQ = question || null; $("#file").click(); return; }
   const q = (question || "").trim();
   const url = URL.createObjectURL(img); $("#still").src = url; $("#stage").classList.add("frozen", "working");
-  show(isHindi(q) ? "देख रहा हूँ…" : T("Looking…", "देख रहा हूँ…"), q ? "You asked: " + q : "Photo taken", null, true);
+  const checking = S.cond === "B" && S.mode !== "scene" && S.checks > 1;
+  show(isHindi(q) ? (checking ? "ध्यान से जाँच रहा हूँ…" : "देख रहा हूँ…") : checking ? T("Checking carefully…", "ध्यान से जाँच रहा हूँ…") : T("Looking…", "देख रहा हूँ…"),
+       q ? "You asked: " + q : "Photo taken", null, true);
   const t0 = performance.now();
-  const row = { q, mode: S.mode };
+  const row = Object.assign({ q, mode: S.mode, guided: "", guide_ms: "", scouts: "", views: "" }, extra && extra.log);
   try {
-    const { res, modelMs, model } = await callBackend(img, q);
+    const { res, modelMs, model } = await callBackend(img, q, extra);
     const ms = Math.round(performance.now() - t0);
     if (res.lang === "hi" || res.lang === "en") { S.lastLang = res.lang; persist(); }
     const b = S.cond === "B";
-    const conf = b ? (res.confidence === "high" ? "high" : "low") : null;
+    const level = b ? (["sure", "probably", "unsure"].includes(res.level) ? res.level : res.confidence === "high" ? "sure" : "unsure") : null;
+    const conf = level === "sure" ? "high" : level === "probably" ? "mid" : level ? "low" : null;
     S.lastDetail = res.detail || "";
-    const label = !b ? "Answer" : conf === "high" ? T("Sure", "पक्का") : T("Not sure – please take the photo again", "पक्का नहीं – फ़ोटो फिर से लीजिए");
+    let label = !b ? "Answer" : level === "sure" ? T("Sure", "पक्का") : level === "probably" ? T("Probably – not fully sure", "शायद – पूरा पक्का नहीं")
+      : T("Not sure – please try again", "पक्का नहीं – फिर से कोशिश कीजिए");
+    const m = /^(\d+)\/(\d+)$/.exec(res.agree || "");
+    if (b && m && +m[2] > 1) label += T(` · ${m[1]} of ${m[2]} checks agree`, ` · ${m[2]} में से ${m[1]} जाँच एक जैसी`);
     show(res.speak, label, conf, false, b && res.hazard);
     const wait = conf ? cue(conf) : 0;   // Version A: no beeps at all
     setTimeout(() => say(res.speak), wait);
-    logRow(Object.assign(row, { ms, modelMs, model, conf: b ? conf : "n/a", answer: res.speak, detail: res.detail || "", hazard: !!res.hazard, lang: res.lang || "", error: "" }));
+    logRow(Object.assign(row, { ms, modelMs, model, conf: b ? conf : "n/a", level: level || "n/a", agree: res.agree || "", checks: res.checks || 1,
+      answer: res.speak, detail: res.detail || "", hazard: !!res.hazard, lang: res.lang || "", error: "" }));
   } catch (e) {
     const ms = Math.round(performance.now() - t0);
     const [en, hi] = ERR[e.code] || ERR._;
@@ -217,6 +250,7 @@ tapEl.addEventListener("pointerup", e => {
 tapEl.addEventListener("click", e => { if (e.detail === 0) takePhoto(null); });
 tapEl.addEventListener("keydown", e => { if (e.key === "ArrowRight") stepMode(1); if (e.key === "ArrowLeft") stepMode(-1); });
 function takePhoto(q) {
+  if (G.on) { guideTap(); return; }
   if (S.busy || S.listening) return;
   if (!cameraAlive()) { S.pendingQ = q; $("#file").click(); return; }
   ask(q);
@@ -237,28 +271,38 @@ let rec = null;
 $("#mic").addEventListener("click", () => {
   if (S.listening) { stopListening(); return; }
   if (S.busy) return;
+  startListening();
+});
+function startListening(msgEn, msgHi) {
   stopSpeech(); S.question = "";
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { tell("Voice input does not work in this browser. Tap the screen to ask.", "इस ब्राउज़र में बोलकर पूछना काम नहीं करता। स्क्रीन पर टैप कीजिए।", "Voice off"); return; }
+  if (!SR) {
+    if (G.on) return false;   // the guide shows buttons instead
+    tell("Voice input does not work in this browser. Tap the screen to ask.", "इस ब्राउज़र में बोलकर पूछना काम नहीं करता। स्क्रीन पर टैप कीजिए।", "Voice off"); return false;
+  }
   rec = new SR();
   // Auto: the Hindi recogniser also writes English words in English letters, so it handles both.
   rec.lang = S.lang === "en" ? "en-IN" : "hi-IN";
   rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
   rec.onresult = ev => { let t = ""; for (const r of ev.results) t += r[0].transcript; S.question = t; show(t, "Listening", null, true); };
   rec.onerror = ev => {
+    if (G.on && G.stage === "target") { S.listening = false; $("#mic").setAttribute("aria-pressed", "false"); return; }  // buttons stay on screen
     if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { S.listening = false; $("#mic").setAttribute("aria-pressed", "false");
       tell("Microphone permission is off. Please allow the microphone for this site.", "माइक्रोफ़ोन की अनुमति बंद है। इस साइट के लिए माइक चालू कीजिए।", "Voice off"); }
   };
   rec.onend = () => finishListening();
   try {
     rec.start(); S.listening = true; $("#mic").setAttribute("aria-pressed", "true");
-    cue("shutter"); show(T("Listening… please ask your question.", "सुन रहा हूँ… अपना सवाल पूछिए।"), "Listening");
-  } catch (e) { S.listening = false; }
-});
+    cue("shutter"); show(T(msgEn || "Listening… please ask your question.", msgHi || "सुन रहा हूँ… अपना सवाल पूछिए।"), "Listening");
+    return true;
+  } catch (e) { S.listening = false; return false; }
+}
 function stopListening() { if (rec) try { rec.stop(); } catch (e) {} }
 function finishListening() {
   if (!S.listening) return; S.listening = false; $("#mic").setAttribute("aria-pressed", "false");
   const q = S.question.trim();
+  if (G.on) { guideHeard(q); return; }
+  if (q && S.cond === "B" && GUIDE_INTENT.test(q)) { guideStart(q); return; }
   if (!q) { tell("I did not hear a question. Tap the screen to take a photo.", "सवाल सुनाई नहीं दिया। फ़ोटो लेने के लिए स्क्रीन पर टैप कीजिए।", "Ready"); return; }
   if (/^(more|tell me more|aur batao|aur bataiye|और बताओ|और बताइए|और बताइये)[.।]?$/i.test(q)) { more(); return; }
   if (/^(repeat|say again|dobara|dobara bolo|दोबारा|फिर से)/i.test(q) && S.lastSpeak) { say(S.lastSpeak); return; }
@@ -303,6 +347,418 @@ function callHelp() {
   setTimeout(() => { window.location.href = "tel:" + n; }, 300);
 }
 
+/* ---------- Guide (Version B): find the thing, steer the phone with sound + touch, then read it with the checks ----------
+   1. Ask what to find (voice, or big buttons).            4. Bottles / strips: turn or flip it, keep the sides that matter.
+   2. On the phone, 5x a second: light, shake, blur, glare. 5. When the parts we need are seen: buzz, then the 5 checks.
+   3. AI scout every ~2 s on a small frame: is it there, is it the right thing, where, what is readable.
+   Words are soft and rare; the ticks do most of the guiding (faster = closer, left/right ear = which way). */
+const SCOUT_GAP = 1800;          // ms between scout looks (slows down automatically if the server says "too many")
+const GUIDE_INTENT = /(help me (find|read|see)|find my|guide|dhund|dhoond|ढूँढ|ढूंढ|madad karo|मदद करो)/i;
+const HINGLISH_Q = /\b(kya|hai|kaun|meri|mera|mere|dawai|dawa|dikhao|batao|padho|dhundo|dhoondo|wala|wali|yeh|ye|ki|ka|ko|mujhe)\b/i;
+const KIND = {
+  strip:    { en: "your medicine strip", hi: "दवा का पत्ता", mode: "read", need: ["name", "expiry"], turn: "flip", focus: "the medicine name, strength and expiry date", fhi: "दवा का नाम, ताक़त और एक्सपायरी तारीख" },
+  bottle:   { en: "your bottle", hi: "आपकी बोतल", mode: "read", need: ["name", "expiry"], turn: "rotate", focus: "the medicine name, strength and expiry date", fhi: "दवा का नाम, ताक़त और एक्सपायरी तारीख" },
+  medicine: { en: "your medicine", hi: "दवा", mode: "read", need: ["name", "expiry"], turn: "rotate", focus: "the medicine name, strength and expiry date", fhi: "दवा का नाम, ताक़त और एक्सपायरी तारीख" },
+  packet:   { en: "the packet", hi: "पैकेट", mode: "read", need: ["name", "expiry"], turn: "rotate", focus: "the product name and expiry date", fhi: "सामान का नाम और एक्सपायरी तारीख" },
+  note:     { en: "the note", hi: "नोट", mode: "note", need: ["value"], turn: "flip", focus: "the value of the note", fhi: "नोट की क़ीमत" },
+  sign:     { en: "the sign", hi: "बोर्ड", mode: "read", need: ["text"], turn: "", focus: "the main words on the sign", fhi: "बोर्ड पर लिखे मुख्य शब्द" },
+  paper:    { en: "the paper", hi: "काग़ज़", mode: "read", need: ["text"], turn: "flip", focus: "the heading and the important details", fhi: "शीर्षक और ज़रूरी बातें" },
+  other:    { en: "it", hi: "उसे", mode: "read", need: ["text"], turn: "rotate", focus: "what it is and any important printed text", fhi: "यह क्या है और उस पर ज़रूरी लिखावट" },
+};
+const FOCUS = {
+  expiry: { need: ["expiry"], focus: "the expiry date", fhi: "एक्सपायरी तारीख" },
+  strength: { need: ["strength"], focus: "the strength (mg)", fhi: "ताक़त (mg)" },
+};
+const PART = { en: { name: "name", strength: "strength", expiry: "expiry date", value: "value", text: "writing" },
+               hi: { name: "नाम", strength: "ताक़त", expiry: "एक्सपायरी तारीख", value: "क़ीमत", text: "लिखावट" } };
+// Soft, polite phrases. Several variants so repeated help does not sound robotic.
+const GP = {
+  ask: { en: ["What would you like me to help you find? You can say: my medicine strip, a bottle, a note, or a sign. Or choose on the screen."],
+         hi: ["मैं किस चीज़ को ढूँढने में मदद करूँ? आप कह सकते हैं: दवा का पत्ता, बोतल, नोट, या बोर्ड। या स्क्रीन पर चुन लीजिए।"] },
+  again: { en: ["Sorry, I didn't catch that. Please choose on the screen, or press Speak and tell me."],
+           hi: ["माफ़ कीजिए, सुनाई नहीं दिया। स्क्रीन पर चुन लीजिए, या Speak दबाकर बताइए।"] },
+  start: { en: ["Okay, let's find {t} together. Hold it in front of you and move the phone slowly. Faster ticks mean we're getting close."],
+           hi: ["ठीक है, चलिए साथ में {t} ढूँढते हैं। उसे सामने पकड़िए और फ़ोन धीरे-धीरे घुमाइए। टिक-टिक तेज़ हो, तो हम पास हैं।"] },
+  seen: { en: ["I can see it."], hi: ["दिख गया।"] },
+  notfound: { en: ["I can't see it yet. Could you hold it a little higher, in front of the phone?", "Still looking. Try holding it about one hand-length from the phone."],
+              hi: ["अभी दिख नहीं रहा। क्या आप उसे फ़ोन के सामने थोड़ा ऊपर पकड़ेंगे?", "अभी ढूँढ रहा हूँ। उसे फ़ोन से लगभग एक हथेली दूर पकड़िए।"] },
+  left: { en: ["Move the phone a little to the left, please.", "A little more to the left."], hi: ["फ़ोन थोड़ा बाएँ ले जाइए।", "बस थोड़ा और बाएँ।"] },
+  right: { en: ["Move the phone a little to the right, please.", "A little more to the right."], hi: ["फ़ोन थोड़ा दाएँ ले जाइए।", "बस थोड़ा और दाएँ।"] },
+  up: { en: ["Tilt the phone up a little, please."], hi: ["फ़ोन थोड़ा ऊपर कीजिए।"] },
+  down: { en: ["Tilt the phone down a little, please."], hi: ["फ़ोन थोड़ा नीचे कीजिए।"] },
+  closer: { en: ["Bring it a little closer to the phone, please.", "Just a little closer."], hi: ["उसे फ़ोन के थोड़ा पास लाइए।", "बस थोड़ा और पास।"] },
+  back: { en: ["A little further away, please. It's too close for me to focus."], hi: ["थोड़ा दूर कीजिए, अभी बहुत पास है।"] },
+  dark: { en: ["It's a bit dark here. Could we try near a light?"], hi: ["यहाँ थोड़ा अँधेरा है। क्या रोशनी के पास चल सकते हैं?"] },
+  glare: { en: ["There's a shine on it. Please tilt it slightly away from the light."], hi: ["उस पर चमक है। रोशनी से थोड़ा तिरछा कीजिए।"] },
+  steady: { en: ["Lovely, just hold it still for a moment.", "That's good. Hold it there, please."], hi: ["बहुत बढ़िया, बस एक पल स्थिर रखिए।", "ठीक है, बस ऐसे ही पकड़े रहिए।"] },
+  unfold: { en: ["It looks folded. Could you open it out flat?"], hi: ["यह मुड़ा हुआ लगता है। क्या इसे सीधा खोल देंगे?"] },
+  rotate: { en: ["Now please turn it slowly, a little at a time."], hi: ["अब इसे धीरे-धीरे, थोड़ा-थोड़ा घुमाइए।"] },
+  flip: { en: ["Please turn it over to the other side."], hi: ["कृपया इसे पलटकर दूसरी तरफ़ दिखाइए।"] },
+  rotateFor: { en: ["I can read the {have}. Now please turn it slowly so I can find the {need}.", "Keep turning slowly, please. I'm looking for the {need}."],
+               hi: ["{have} पढ़ लिया। अब धीरे-धीरे घुमाइए ताकि {need} भी दिख जाए।", "धीरे-धीरे घुमाते रहिए। मैं {need} ढूँढ रहा हूँ।"] },
+  flipFor: { en: ["I can read the {have}. Please turn it over so I can find the {need}."], hi: ["{have} पढ़ लिया। कृपया इसे पलटिए ताकि {need} भी दिख जाए।"] },
+  wrong: { en: ["This looks like {obj}, not {t}. If it is the right one, just tap the screen and I'll read it."],
+           hi: ["यह {obj} लगता है, {t} नहीं। अगर यही सही है, तो स्क्रीन पर टैप कीजिए, मैं पढ़ दूँगा।"] },
+  slow: { en: ["Take your time, I'm still looking. You can tap the screen any time and I'll read whatever is in front of the camera."],
+          hi: ["आराम से, मैं अभी देख रहा हूँ। आप कभी भी स्क्रीन पर टैप करें, जो सामने है मैं वही पढ़ दूँगा।"] },
+  soundsOnly: { en: ["I can't reach the internet well right now, so I'll guide you with sounds, and take the photo when it looks clear."],
+                hi: ["अभी इंटरनेट ठीक से नहीं मिल रहा, इसलिए मैं आवाज़ों से मदद करूँगा, और साफ़ दिखते ही फ़ोटो ले लूँगा।"] },
+  got: { en: ["Got it, thank you. Let me check that carefully."], hi: ["मिल गया, धन्यवाद। अब ध्यान से जाँच रहा हूँ।"] },
+  stopped: { en: ["Okay, I've stopped. Press Guide whenever you need me."], hi: ["ठीक है, रोक दिया। जब ज़रूरत हो, Guide दबाइए।"] },
+  focus: { en: ["Okay, I'll look for the {f}."], hi: ["ठीक है, मैं {f} ढूँढूँगा।"] },
+  what: { en: ["It looks like {obj}."], hi: ["यह {obj} लगता है।"] },
+  nocam: { en: ["I need the camera for this. Please allow the camera, then press Guide again."],
+           hi: ["इसके लिए कैमरा चाहिए। कृपया कैमरा की अनुमति दीजिए, फिर Guide दबाइए।"] },
+  onlyB: { en: ["The guide is part of Saathi version B."], hi: ["गाइड साथी के वर्शन B में है।"] },
+};
+
+const G = { on: false, stage: "" };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function guessLang(q) {
+  if (S.lang === "hi" || S.lang === "en") return S.lang;
+  if (isHindi(q) || HINGLISH_Q.test(q || "")) return "hi";
+  return q && /[a-z]/i.test(q) ? "en" : S.lastLang;
+}
+function parseTarget(q) {
+  const t = (q || "").toLowerCase();
+  let kind = "other";
+  if (/(bottle|botal|bottal|बोतल|syrup|sirap|सिरप|शीशी|shishi|jar|डिब्बी)/.test(t)) kind = "bottle";
+  else if (/(strip|patta|patti|पत्ता|पत्ती|पट्टी|tablet|goli|गोली|capsule|कैप्सूल)/.test(t)) kind = "strip";
+  else if (/(note|rupee|rupay|rupaye|paise|paisa|पैस|नोट|रुपय|रुपए|money|currency|coin|sikka|सिक्का)/.test(t)) kind = "note";
+  else if (/(packet|pack|box|carton|dibba|डिब्बा|पैकेट|biscuit|बिस्कुट|chips|namkeen|food|khana|खाना|milk|doodh|दूध|masala|मसाला)/.test(t)) kind = "packet";
+  else if (/(sign|board|बोर्ड|poster|पोस्टर|shop|dukaan|दुकान|plate)/.test(t)) kind = "sign";
+  else if (/(paper|letter|bill|form|document|card|kagaz|kaagaz|काग़ज़|कागज|चिट्ठी|बिल|फ़ॉर्म|report|रिपोर्ट)/.test(t)) kind = "paper";
+  else if (/(medicine|dawai|dawa|davai|दवा|दवाई|medic)/.test(t)) kind = "medicine";
+  let focus = "";
+  if (/(expiry|expire|\bexp\b|kab tak|एक्सपायरी|तारीख|\bdate\b)/.test(t)) focus = "expiry";
+  else if (/(\bmg\b|strength|power|kitne mg|ताक़त|ताकत)/.test(t)) focus = "strength";
+  return { kind, focus };
+}
+function phrase(key, vars) {
+  const set = GP[key][G.lang] || GP[key].en;
+  G.variant[key] = (G.variant[key] || 0) + 1;
+  let t = set[(G.variant[key] - 1) % set.length];
+  for (const [k, v] of Object.entries(vars || {})) t = t.split("{" + k + "}").join(v);
+  return t;
+}
+function partsWords(list) { return list.map(p => PART[G.lang][p] || p).join(G.lang === "hi" ? " और " : " and "); }
+function withArticle(obj) { return G.lang === "hi" ? obj : (/^[aeiou]/i.test(obj) ? "an " : "a ") + obj; }
+
+// Speak a guidance line: gently, never on top of another, and not the same line again too soon.
+function gsay(key, vars, force, prefix) {
+  const now = performance.now();
+  // A different line may follow 1.2 s after the last one ended; the same line waits 6 s.
+  if (!force && (G.talking || now - G.saidAt < 1200 || (key === G.saidKey && now - G.saidAt < 6000))) return Promise.resolve();
+  G.saidKey = key; G.saidAt = now;
+  const text = (prefix ? prefix + " " : "") + phrase(key, vars);
+  show(text, G.lang === "hi" ? "गाइड" : "Guide", null, true);
+  G.talking = true;
+  return sayP(text, 1).then(() => { G.talking = false; G.saidAt = performance.now(); });
+}
+
+function paintGuide() {
+  const b = $("#guide");
+  b.setAttribute("aria-pressed", G.on ? "true" : "false");
+  b.textContent = G.on ? "Stop" : "Guide";
+  b.setAttribute("aria-label", G.on ? "Stop the guide" : "Guide: I help you point the camera at what you want to read");
+  $("#chips").hidden = !(G.on && G.stage === "target");
+  document.body.classList.toggle("guiding", G.on);
+  $("#tap").setAttribute("aria-label", G.on ? "Tap to read it now" : "Tap anywhere to take a photo and ask Saathi");
+}
+
+async function guideStart(fromQuestion) {
+  if (G.on) return;
+  if (S.cond !== "B") { tell(GP.onlyB.en[0], GP.onlyB.hi[0], "Guide"); return; }
+  Object.assign(G, {
+    on: true, stage: "target", lang: guessLang(fromQuestion || ""), variant: {}, target: "", kind: "other", focusText: "", fhi: "",
+    need: [], question: "", have: new Set(), readParts: new Set(), frames: [], seen: [], seenWords: new Set(), last: null, lastAt: 0, local: null, prev: null,
+    pan: 0, prevScore: 0, wasOnTarget: false, seenOnce: false, override: false, lostN: 0, wrongN: 0, darkN: 0, okN: 0, noNew: 0,
+    fails: 0, scoutDown: false, gap: SCOUT_GAP, scoutN: 0, startedAt: performance.now(), collectAt: 0, saidAt: 0, saidKey: "",
+    talking: false, slowSaid: false, timers: [],
+  });
+  stopSpeech(); paintGuide(); SaathiGuide.buzz("start");
+  if (!cameraAlive()) await startCamera();
+  if (!cameraAlive()) { await gsay("nocam", null, true); guideStop(false); return; }
+  G.timers.push(setInterval(localLoop, 200));
+  if (fromQuestion && parseTarget(fromQuestion).kind !== "other") { setTarget(fromQuestion); return; }
+  paintGuide();
+  const firstChip = document.querySelector("#chips button"); if (firstChip) firstChip.focus();
+  await gsay("ask", null, true);
+  if (G.on && G.stage === "target" && !S.listening) {
+    startListening("Listening… tell me what to find.", "सुन रहा हूँ… बताइए क्या ढूँढना है।");
+  }
+}
+
+function setTarget(q, kindOverride) {
+  const p = parseTarget(q);
+  const kind = kindOverride || p.kind;
+  const k = KIND[kind] || KIND.other;
+  const f = FOCUS[p.focus] && kind !== "note" && kind !== "sign" ? FOCUS[p.focus] : null;
+  if (!kindOverride) G.lang = guessLang(q);
+  if (G.lang === "hi" || G.lang === "en") { S.lastLang = G.lang; persist(); }
+  Object.assign(G, { target: q, kind, need: (f || k).need.slice(), focusText: (f || k).focus, fhi: (f || k).fhi,
+                     stage: "search", startedAt: performance.now() });
+  setMode(k.mode);
+  paintGuide();
+  gsay("start", { t: k[G.lang] || k.en }, true).then(() => {
+    if (!G.on) return;
+    tickLoop();
+    scoutLoop();
+  });
+}
+
+function guideHeard(q) {
+  const t = (q || "").trim();
+  if (G.stage === "target") {
+    if (!t) { gsay("again", null, true); return; }
+    setTarget(t); return;
+  }
+  if (!t) return;
+  if (/^(stop|bas|band|ruk|ruko|enough|cancel|बस|रुको|रुकिए|बंद)/i.test(t)) { G.frames.length ? guideFinish("manual") : guideStop(true); return; }
+  if (/(read( it)? now|padho|abhi|पढ़ो|पढ़िए|अभी)/i.test(t)) { guideFinish("manual"); return; }
+  if (/(what is (it|this)|kya hai|क्या है)/i.test(t)) {
+    const obj = G.last && G.last.found ? G.last.object : (G.lang === "hi" ? "अभी कुछ साफ़ नहीं" : "nothing clear yet");
+    gsay("what", { obj: G.last && G.last.found ? withArticle(obj) : obj }, true); return;
+  }
+  const p = parseTarget(t);
+  if (p.focus && FOCUS[p.focus]) {
+    Object.assign(G, { need: FOCUS[p.focus].need.slice(), focusText: FOCUS[p.focus].focus, fhi: FOCUS[p.focus].fhi });
+    gsay("focus", { f: G.lang === "hi" ? G.fhi : G.focusText }, true);
+    if (G.need.every(x => G.have.has(x))) guideFinish("ready");
+    return;
+  }
+  if (p.kind !== "other") { G.stage = "target"; G.have = new Set(); G.readParts = new Set(); G.frames = []; G.seenOnce = false; setTarget(t); return; }
+  G.question = t;   // anything else: their own question, asked when we read it
+}
+
+function guideTap() {
+  if (G.stage === "search" || G.stage === "collect") { G.override = true; guideFinish("manual"); }
+}
+
+function stopGuideLoops() {
+  (G.timers || []).forEach(clearInterval); G.timers = [];
+  clearTimeout(G.tickT);
+}
+function guideStop(announce) {
+  if (!G.on) return;
+  stopGuideLoops();
+  G.on = false; G.stage = "";
+  if (S.listening) stopListening();
+  paintGuide();
+  if (announce) { G.lang = G.lang || "en"; const t = phrase("stopped"); show(t, "Guide"); say(t); }
+}
+
+/* -- on-phone checks, 5 times a second -- */
+const gc = {};
+function grey(video, sx, sy, sw, sh, w, h, key) {
+  if (!gc[key]) { const c = document.createElement("canvas"); c.width = w; c.height = h; gc[key] = c.getContext("2d", { willReadFrequently: true }); }
+  gc[key].drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
+  return SaathiGuide.toGray(gc[key].getImageData(0, 0, w, h).data, w * h);
+}
+function localLoop() {
+  if (!G.on || G.stage === "checking") return;
+  const v = $("#cam"); if (!v.videoWidth) return;
+  const { FW, FH, CW, CH } = SaathiGuide, vw = v.videoWidth, vh = v.videoHeight;
+  const full = grey(v, 0, 0, vw, vh, FW, FH, "f");
+  const cw = Math.min(vw * 0.35, CW * 2), ch = cw * CH / CW;
+  const crop = grey(v, (vw - cw) / 2, (vh - ch) / 2, cw, ch, CW, CH, "c");
+  const a = SaathiGuide.analyze(full, G.prev, crop);
+  G.prev = full; G.local = a;
+  if (G.stage === "target") return;
+  if (a.dark) { if (++G.darkN === 8) gsay("dark"); } else G.darkN = 0;
+  // No AI scout (no internet / quota): take the photo on the phone's own checks.
+  if (G.scoutDown && G.stage === "search") {
+    if (a.text && !a.blurry && !a.moving && !a.glary && !a.dark) { if (++G.okN >= 6) guideFinish("local"); }
+    else { G.okN = 0; if (a.glary) gsay("glare"); else if (a.blurry || a.moving) gsay("steady"); }
+  }
+  if (!G.slowSaid && G.stage === "search" && performance.now() - G.startedAt > 45000) { G.slowSaid = true; gsay("slow", null, true); }
+  if (/debug/i.test(location.hash)) $("#gdebug").textContent =
+    `${G.stage} light ${a.mean | 0} move ${a.motion.toFixed(2)} print ${a.edge.toFixed(2)} sharp ${a.sharp.toFixed(2)} glare ${(a.glare * 100).toFixed(1)}% ` +
+    `q ${a.q.toFixed(2)} | scout ${G.last ? [G.last.found, G.last.match, G.last.horizontal, G.last.vertical, G.last.distance, G.last.parts.join("+"), G.last.next].join(" ") : "-"} ` +
+    `| have ${[...G.have].join("+")} need ${G.need.join("+")} gap ${G.gap | 0}${G.scoutDown ? " SOUNDS-ONLY" : ""}`;
+}
+
+/* -- soft ticks: faster and higher = closer to a good photo; left/right ear = which way to move -- */
+function scoutScore(r) {
+  if (!r) return 0.2;
+  if (!r.found) return 0.1;
+  return 0.35 + (r.match !== "no" ? 0.1 : 0) + (r.horizontal === "center" ? 0.2 : 0) + (r.vertical !== "top" && r.vertical !== "bottom" ? 0.1 : 0)
+    + (r.distance === "ok" ? 0.15 : 0) + (r.parts.length ? 0.1 : 0);
+}
+function guideQuality() {
+  const lq = G.local ? G.local.q : 0;
+  if (G.scoutDown) return lq;
+  const fresh = G.last && performance.now() - G.lastAt < 5000;
+  return Math.max(0, Math.min(1, 0.6 * (fresh ? scoutScore(G.last) : 0.25) + 0.4 * lq));
+}
+function tickLoop() {
+  if (!G.on || G.stage === "checking") return;
+  const q = guideQuality();
+  const talking = G.talking || ("speechSynthesis" in window && speechSynthesis.speaking);
+  if (!talking && !S.listening && G.stage !== "target") SaathiGuide.tick(q, G.pan);
+  G.tickT = setTimeout(tickLoop, Math.round(1000 - 760 * q));
+}
+
+/* -- AI scout: one quick look at a small frame -- */
+function snap() {
+  const v = $("#cam");
+  if (!cameraAlive() || !v.videoWidth) return Promise.resolve(null);
+  const r = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement("canvas"); c.width = Math.round(v.videoWidth * r); c.height = Math.round(v.videoHeight * r);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  const k = 512 / Math.max(c.width, c.height);
+  const s = document.createElement("canvas"); s.width = Math.round(c.width * k); s.height = Math.round(c.height * k);
+  s.getContext("2d").drawImage(c, 0, 0, s.width, s.height);
+  const blob = (cv, q) => new Promise(res => cv.toBlob(res, "image/jpeg", q));
+  return Promise.all([blob(c, 0.85), blob(s, 0.7)]).then(([hi, lo]) => ({ hi, lo }));
+}
+async function scoutLoop() {
+  while (G.on && (G.stage === "search" || G.stage === "collect")) {
+    const t0 = performance.now();
+    await scoutOnce();
+    if (!G.on || G.stage === "checking") return;
+    await sleep(Math.max(250, G.gap - (performance.now() - t0)));
+  }
+}
+async function scoutOnce() {
+  const shot = await snap(); if (!shot || !G.on) return;
+  const L = G.local;                       // phone checks at the moment this frame was taken
+  const fd = new FormData();
+  fd.append("photo", shot.lo, "scout.jpg"); fd.append("target", G.target); fd.append("focus", G.focusText);
+  fd.append("kind", G.kind); fd.append("seen", G.seen.join(" | ").slice(-300)); fd.append("n", String(G.scoutN++));
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 9000);
+  let res = null;
+  try {
+    const r = await fetch(API_BASE + "/scout", { method: "POST", body: fd, signal: ctl.signal });
+    res = await r.json().catch(() => ({}));
+    if (!r.ok) return scoutTrouble(r.status === 429 ? "rate_limited" : res.error);
+  } catch (e) { return scoutTrouble("offline"); } finally { clearTimeout(tm); }
+  if (G.scoutDown) G.okN = 0;
+  G.fails = 0; G.scoutDown = false; G.gap = Math.max(SCOUT_GAP, G.gap * 0.8);
+  if (G.on && G.stage !== "checking") handleScout(res, shot.hi, L);
+}
+function scoutTrouble(code) {
+  G.fails++;
+  G.gap = Math.min(6000, G.gap * 1.6);
+  if (code === "bad_key" || code === "no_key") {
+    const [en, hi] = ERR[code]; guideStop(false); const t = T(en, hi); show(t, "Error"); say(t); return;
+  }
+  if (G.fails >= 3 && !G.scoutDown) { G.scoutDown = true; G.okN = 0; gsay("soundsOnly", null, true); }
+}
+
+function addSeen(text) {
+  const words = (text || "").toLowerCase().match(/[a-z0-9ऀ-ॿ]+/g) || [];
+  const fresh = words.filter(w => w.length > 1 && !G.seenWords.has(w));
+  fresh.forEach(w => G.seenWords.add(w));
+  if (fresh.length >= 2) { G.seen.push(text); return true; }
+  return false;
+}
+
+function handleScout(r, hi, L) {
+  G.last = r; G.lastAt = performance.now();
+  G.pan = r.horizontal === "left" ? -0.75 : r.horizontal === "right" ? 0.75 : 0;
+  const score = scoutScore(r);
+  if (!r.found) {
+    if (++G.lostN >= 2) gsay("notfound");
+    G.prevScore = score; G.wasOnTarget = false; return;
+  }
+  G.lostN = 0;
+  const k = KIND[G.kind] || KIND.other;
+  if (r.match === "no" && !G.override) {
+    if (++G.wrongN === 1 || G.wrongN % 4 === 0) {
+      SaathiGuide.buzz("wrong"); SaathiGuide.chime("wrong");
+      gsay("wrong", { obj: withArticle(r.object), t: k[G.lang] || k.en }, true);
+    }
+    G.prevScore = score; return;
+  }
+  G.wrongN = 0;
+  let prefix = "";
+  if (!G.seenOnce) { G.seenOnce = true; SaathiGuide.chime("found"); prefix = phrase("seen"); }
+
+  // Keep this frame if it shows a part we still need, and the phone was steady when it was taken.
+  const steady = !L || (!L.moving && !L.blurry);
+  const newParts = r.parts.filter(p => G.need.includes(p) && !G.have.has(p));
+  const newText = addSeen(r.text);
+  if (steady) r.parts.forEach(p => G.readParts.add(p));
+  if (newParts.length && steady) {
+    G.frames.push({ blob: hi, parts: newParts });
+    if (G.frames.length > 3) G.frames.shift();
+    newParts.forEach(p => G.have.add(p));
+    G.noNew = 0;
+  } else if (newText) G.noNew = 0;
+  else if (G.stage === "collect") G.noNew++;
+
+  // Touch: a small tap when getting closer, a soft double tap when it is in the right place.
+  const posOk = r.horizontal === "center" && r.vertical !== "top" && r.vertical !== "bottom" && r.distance === "ok";
+  if (posOk && !G.wasOnTarget) SaathiGuide.buzz("ontarget");
+  else if (score > G.prevScore + 0.08) SaathiGuide.buzz("closer");
+  G.wasOnTarget = posOk; G.prevScore = score;
+
+  if (G.need.every(p => G.have.has(p))) { guideFinish("ready"); return; }
+  if (G.stage === "collect" && (G.noNew >= 5 || performance.now() - G.collectAt > 30000)) { guideFinish("searched"); return; }
+
+  if (!posOk) {
+    const dir = r.distance === "too_close" ? "back" : r.horizontal === "left" ? "left" : r.horizontal === "right" ? "right"
+      : r.vertical === "top" ? "up" : r.vertical === "bottom" ? "down" : r.distance === "too_far" ? "closer" : "";
+    if (dir) gsay(dir, null, !!prefix, prefix);
+    return;
+  }
+  if ((L && L.dark) || r.next === "light") { gsay("dark", null, false, prefix); return; }
+  if (r.next === "tilt" || (L && L.glary)) { gsay("glare", null, false, prefix); return; }
+  if (r.next === "unfold") { gsay("unfold", null, false, prefix); return; }
+  if (r.next === "steady" || (L && (L.moving || L.blurry))) { gsay("steady", null, false, prefix); return; }
+  if (G.have.size || r.next === "rotate" || r.next === "flip") {
+    if (G.stage !== "collect") { G.stage = "collect"; G.collectAt = performance.now(); G.noNew = 0; }
+    const turn = r.next === "flip" || r.next === "rotate" ? r.next : (k.turn || "rotate");
+    const missing = G.need.filter(p => !G.have.has(p));
+    const read = ["name", "strength", "expiry", "value", "text"].filter(p => G.readParts.has(p) && !missing.includes(p));
+    if (G.have.size) gsay(turn === "flip" ? "flipFor" : "rotateFor", { have: partsWords(read), need: partsWords(missing) }, !!prefix, prefix);
+    else gsay(turn, null, !!prefix, prefix);
+    return;
+  }
+  gsay("steady", null, !!prefix, prefix);
+}
+
+/* -- done: up to 3 sides side by side, then the 5 checks -- */
+async function collage(blobs) {
+  const imgs = await Promise.all(blobs.map(b => createImageBitmap(b)));
+  const H = Math.min(900, ...imgs.map(i => i.height)), gap = 12;
+  const ws = imgs.map(i => Math.round(i.width * H / i.height));
+  const c = document.createElement("canvas");
+  c.width = ws.reduce((a, b) => a + b, 0) + gap * (imgs.length - 1); c.height = H;
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  let left = 0; imgs.forEach((im, i) => { x.drawImage(im, left, 0, ws[i], H); left += ws[i] + gap; });
+  return new Promise(res => c.toBlob(res, "image/jpeg", 0.85));
+}
+async function guideFinish(reason) {
+  if (!G.on || G.stage === "checking" || G.stage === "target") return;
+  G.stage = "checking";
+  stopGuideLoops();
+  if (S.listening) stopListening();
+  SaathiGuide.buzz("done"); SaathiGuide.chime("done");
+  let frames = G.frames.map(f => f.blob);
+  if (!frames.length || reason === "manual" || reason === "local") {
+    const now = await snap();
+    if (now) frames = frames.concat([now.hi]).slice(-3);
+  }
+  if (!frames.length) { guideStop(false); return; }
+  const blob = frames.length > 1 ? await collage(frames) : frames[0];
+  await gsay("got", null, true);
+  const k = KIND[G.kind] || KIND.other;
+  const q = G.question || (G.lang === "hi" ? `कृपया ${G.fhi} पढ़कर बताइए।` : `Please read ${G.focusText}.`);
+  const extra = { views: frames.length, searched: reason === "searched" ? 1 : 0, focus: G.focusText,
+                  log: { guided: reason, guide_ms: Math.round(performance.now() - G.startedAt), scouts: G.scoutN, views: frames.length } };
+  G.on = false; G.stage = ""; paintGuide();
+  setMode(k.mode);
+  await ask(q, blob, extra);
+}
+$("#guide").addEventListener("click", () => { G.on ? guideStop(true) : guideStart(""); });
+document.querySelectorAll("#chips button").forEach(b => b.addEventListener("click", e => {
+  e.stopPropagation();
+  if (G.on && G.stage === "target") { if (S.listening) { S.listening = false; try { rec.abort(); } catch (x) {} $("#mic").setAttribute("aria-pressed", "false"); } setTarget(b.dataset.say, b.dataset.kind); }
+}));
+
 /* Camera fallback (no live camera / permission denied): the phone's own camera app */
 $("#file").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = "";
@@ -331,11 +787,16 @@ function openStudy() { stopSpeech(); paintCond(); paintLog(); runChecks(); $("#s
 if (/study/i.test(location.hash)) setTimeout(openStudy, 300);
 window.addEventListener("hashchange", () => { if (/study/i.test(location.hash)) openStudy(); });
 document.querySelectorAll("[data-cond]").forEach(b => b.addEventListener("click", () => { S.cond = b.dataset.cond; paintCond(); persist(); }));
+document.querySelectorAll("[data-checks]").forEach(b => b.addEventListener("click", () => { S.checks = +b.dataset.checks; paintCond(); persist(); }));
 function paintCond() {
   document.querySelectorAll("[data-cond]").forEach(b => b.setAttribute("aria-pressed", b.dataset.cond === S.cond ? "true" : "false"));
+  document.querySelectorAll("[data-checks]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.checks === S.checks ? "true" : "false"));
+  document.body.classList.toggle("vA", S.cond === "A");
+  if (S.cond === "A" && G.on) guideStop(false);
   $("#condNote").textContent = S.cond === "A"
     ? "Version A is a plain AI assistant: long answers, no beeps, no confidence, no advice on retaking the photo. This is the baseline."
-    : "Version B is Saathi: answers of 25 words or less, dangers first, one beep when sure, two beeps when not sure, with a retake tip.";
+    : "Version B is Saathi: answers of 25 words or less, dangers first, the Guide button, and for Read and Money the AI checks several times " +
+      "and compares: one beep = sure, two beeps = probably, one low tone = not sure (it will not guess on medicine or money).";
 }
 ["#pid", "#phone", "#task"].forEach(s => $(s).addEventListener("change", persist));
 
@@ -376,7 +837,8 @@ function paintLog() {
 const COLS = [
   ["n", "n"], ["time", "timestamp"], ["participant", "participant"], ["condition", "version"], ["task", "task"], ["mode", "mode"],
   ["q", "question"], ["ui_lang", "language_setting"], ["lang", "reply_language"], ["answer", "answer"], ["detail", "detail"],
-  ["conf", "confidence"], ["hazard", "hazard"], ["ms", "response_time_ms"], ["modelMs", "model_time_ms"], ["model", "model"], ["error", "error"]
+  ["conf", "confidence"], ["level", "level"], ["agree", "checks_agree"], ["checks", "checks"], ["hazard", "hazard"], ["ms", "response_time_ms"], ["modelMs", "model_time_ms"], ["model", "model"], ["guided", "guided"], ["guide_ms", "guide_time_ms"],
+  ["scouts", "scout_looks"], ["views", "sides_sent"], ["error", "error"]
 ];
 function csv() {
   const cell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -402,4 +864,5 @@ $("#clearLog").addEventListener("click", () => {
 fetch(API_BASE + "/health", { cache: "no-store" }).then(r => r.json()).then(j => {
   if (!j.ok) show("Saathi is not set up yet: the AI key is missing on the server.", "Setup");
 }).catch(() => {});
+paintCond();
 })();

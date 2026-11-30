@@ -28,9 +28,19 @@
       <div class="status"><span class="pip" id="pip" aria-hidden="true"></span><span id="state">Ready</span></div>
       <div id="answer">Hold the phone up and tap the screen.</div>
       <div id="detail"></div>
-      <div class="hint" id="hint">Tap the screen to take a photo. Press Speak to ask a question.</div>
+      <div class="hint" id="hint">Tap the screen to take a photo. Press Speak to ask a question. Press Guide and I'll help you point the camera.</div>
     </div>
   </button>
+  <div id="chips" role="group" aria-labelledby="chipsQ" hidden>
+    <p class="chips-q" id="chipsQ">What should I help you find? <span lang="hi">क्या ढूँढूँ?</span></p>
+    <button data-kind="strip" data-say="my medicine strip">Medicine strip<span lang="hi">दवा का पत्ता</span></button>
+    <button data-kind="bottle" data-say="my medicine bottle">Medicine bottle<span lang="hi">दवा की बोतल</span></button>
+    <button data-kind="note" data-say="a currency note">Money note<span lang="hi">नोट</span></button>
+    <button data-kind="packet" data-say="a food packet">Food packet<span lang="hi">खाने का पैकेट</span></button>
+    <button data-kind="sign" data-say="a sign or board">Sign or board<span lang="hi">बोर्ड</span></button>
+    <button data-kind="paper" data-say="a paper or letter">Paper or letter<span lang="hi">काग़ज़ या चिट्ठी</span></button>
+  </div>
+  <p id="gdebug" aria-hidden="true"></p>
 </main>
 
 <nav aria-label="Mode">
@@ -39,6 +49,7 @@
   <button data-mode="note" aria-pressed="false"><span class="t">Money</span><span class="h" lang="hi">कौन सा नोट</span></button>
 </nav>
 <div class="bar">
+  <button id="guide" aria-pressed="false" aria-label="Guide: I help you point the camera at what you want to read">Guide</button>
   <button id="mic" aria-pressed="false">Speak</button>
   <button id="more">More</button>
   <button id="help" aria-label="Help. Press and hold to call your family member.">Help</button>
@@ -53,6 +64,8 @@
     <label>Version being tested</label>
     <div class="seg"><button data-cond="A" aria-pressed="false">A: Plain AI</button><button data-cond="B" aria-pressed="true">B: Saathi</button></div>
     <p id="condNote"></p>
+    <label>Checks per answer (Version B, Read and Money)</label>
+    <div class="seg seg3"><button data-checks="1" aria-pressed="false">1 check</button><button data-checks="3" aria-pressed="false">3 checks</button><button data-checks="5" aria-pressed="true">5 checks</button></div>
     <label for="pid">Participant ID</label><input id="pid" placeholder="P01" autocomplete="off">
     <label for="task">Task name</label><input id="task" placeholder="T03 medicine (blurred)" autocomplete="off">
     <label for="phone">Family member to call for help</label><input id="phone" inputmode="tel" placeholder="+91 ..." autocomplete="off">
@@ -68,6 +81,7 @@
   </div>
 </dialog>
 
+<script src="guide.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
