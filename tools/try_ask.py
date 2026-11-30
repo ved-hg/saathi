@@ -40,10 +40,11 @@ def main() -> int:
     p.add_argument("-q", "--question", default="")
     p.add_argument("--version", choices=["A", "B"], default="B")
     p.add_argument("--lang", choices=["auto", "hi", "en"], default="auto")
+    p.add_argument("--checks", type=int, default=0, help="Version B Read/Money: independent checks (0 = server default)")
     p.add_argument("--url", default="http://localhost:8000")
     a = p.parse_args()
 
-    data = {"question": a.question, "mode": a.mode, "version": a.version, "lang": a.lang}
+    data = {"question": a.question, "mode": a.mode, "version": a.version, "lang": a.lang, "checks": str(a.checks)}
     t0 = time.perf_counter()
     r = httpx.post(a.url.rstrip("/") + "/ask", data=data,
                    files={"photo": ("photo.jpg", load_jpeg(a.photo), "image/jpeg")}, timeout=30)
@@ -52,8 +53,11 @@ def main() -> int:
     print(f"HTTP {r.status_code} | total {ms} ms | model {r.headers.get('X-Model')} {r.headers.get('X-Model-Ms')} ms"
           + ("  <-- slower than 4 s" if ms > 4000 else ""))
     if r.status_code == 200 and a.version == "B":
-        words = len(r.json()["speak"].split())
+        j = r.json()
+        words = len(j["speak"].split())
         print(f"speak = {words} words" + ("  <-- over 25!" if words > 25 else ""))
+        if j.get("agree"):
+            print(f"level = {j['level']} ({j['agree']} checks agree)")
     return 0 if r.status_code == 200 else 1
 
 
