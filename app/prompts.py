@@ -179,3 +179,129 @@ def clean_answer(raw: dict | None, version: str, lang: str) -> dict:
 
     out_lang = "hi" if is_hindi(speak) else "en"
     return {"speak": speak, "detail": detail, "confidence": conf, "hazard": bool(hazard), "lang": out_lang}
+
+
+# ---------------------------------------------------------------- 5 checks (Read and Money, Version B)
+CHECK_FIELDS = ("name", "strength", "expiry", "value", "text")
+CHECK_REASONS = ("none", "glare", "blur", "cut_off", "dark", "small_print", "folded", "other")
+
+
+def build_check_prompt(mode: str, question: str, lang: str, views: int = 1, focus: str = "") -> str:
+    """One of the independent readings. The server compares the fields of several of these."""
+    lang_rule = ("Hindi, written in Devanagari script, simple everyday words (numbers, mg and dates may stay as digits)"
+                 if lang == "hi" else "simple English")
+    views_note = (f"The image shows {views} views of the SAME item side by side (for example different sides of a bottle). "
+                  "Combine what you can read from all the views.\n" if views and views > 1 else "")
+    focus_note = f"They especially want: {focus}.\n" if focus else ""
+    return (
+        "You are the eyes of an assistive camera app for a person who is blind or has low vision, in India.\n"
+        f'User\'s question: "{question}"\n'
+        f"Task: {MODE_RULES[mode]}\n{views_note}{focus_note}"
+        "Read ONLY what is printed and clearly visible. Never guess, complete or invent text that is hidden, "
+        "blurred, glared or cut off: leave that field empty and list it in \"unclear\".\n"
+        "Return ONLY this JSON object:\n"
+        "{\n"
+        '  "kind": "medicine" | "money" | "food" | "document" | "sign" | "other",\n'
+        '  "name": the medicine or product name exactly as printed, "" if not visible,\n'
+        '  "strength": the strength exactly as printed, e.g. "500 mg" or "5 ml", "" if not visible or not printed,\n'
+        '  "expiry": the expiry / use-before date exactly as printed, e.g. "03/2027", "" if not visible,\n'
+        '  "value": for a currency note or coin, its value in rupees as digits, e.g. "500"; else "",\n'
+        '  "text": the most important printed words, at most 20 words, "" if none,\n'
+        '  "unclear": list of fields that ARE on the item but you could not read with certainty '
+        '(any of "name", "strength", "expiry", "value", "text"),\n'
+        '  "reason": the main problem if anything was unclear: "none", "glare", "blur", "cut_off", "dark", '
+        '"small_print", "folded" or "other",\n'
+        f'  "speak": a short answer to the question in {lang_rule}, at most 25 words, stating only what you can see,\n'
+        f'  "detail": other useful printed details in {lang_rule}, at most 40 words, "" if none\n'
+        "}"
+    )
+
+
+CHECK_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "kind": {"type": "STRING", "enum": ["medicine", "money", "food", "document", "sign", "other"]},
+        "name": {"type": "STRING"},
+        "strength": {"type": "STRING"},
+        "expiry": {"type": "STRING"},
+        "value": {"type": "STRING"},
+        "text": {"type": "STRING"},
+        "unclear": {"type": "ARRAY", "items": {"type": "STRING", "enum": list(CHECK_FIELDS)}},
+        "reason": {"type": "STRING", "enum": list(CHECK_REASONS)},
+        "speak": {"type": "STRING"},
+        "detail": {"type": "STRING"},
+    },
+    "required": ["kind", "name", "strength", "expiry", "value", "text", "unclear", "reason", "speak", "detail"],
+}
+
+
+# ---------------------------------------------------------------- scout (live guidance)
+SCOUT_NEXT = ("none", "rotate", "flip", "tilt", "light", "steady", "unfold")
+
+
+def build_scout_prompt(target: str, focus: str, seen: str = "") -> str:
+    """Fast look at one small live frame: is the thing there, where, and what can be read yet."""
+    target = (target or "something to read").replace('"', "'")[:120]
+    focus = (focus or "the important printed text").replace('"', "'")[:160]
+    seen_note = f'Text already read from other sides: "{seen[:300]}".\n' if seen else ""
+    return (
+        "You help a blind person aim their phone camera. This is one live, low-resolution camera frame.\n"
+        f'They are looking for: "{target}". They want to read: {focus}.\n{seen_note}'
+        "Reply ONLY with JSON:\n"
+        '"found": true if that thing, or something that could be it, is at least partly in the frame.\n'
+        '"object": the main object in the frame, 1-4 English words ("nothing clear" if none).\n'
+        '"match": "yes" if the object is the kind of thing they want, "no" if it is clearly something else, else "unsure".\n'
+        '"horizontal": where the object\'s centre is: "left" (left third of the frame), "center", "right" (right third), or "none".\n'
+        '"vertical": "top" (top third), "middle", "bottom", or "none".\n'
+        '"distance": "too_far" if the object is small in the frame or its print is too small to read; "too_close" if it is '
+        'cut off on two or more sides or too close to be sharp; "ok" otherwise; "none" if not found.\n'
+        '"parts": which of "name", "strength", "expiry", "value", "text" are clearly readable in THIS frame ([] if none).\n'
+        '"text": up to 12 words you can clearly read right now, exactly as printed ("" if none).\n'
+        f'"next": the one most useful next step to read {focus}: "none" (it is fine as it is), "rotate" (turn a bottle or '
+        'box to show another side), "flip" (show the other side of a strip, note, packet or paper), "tilt" (glare or shine), '
+        '"light" (too dark), "steady" (blurred from movement), "unfold" (folded note or paper).\n'
+        "Never invent text you cannot see."
+    )
+
+
+SCOUT_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "found": {"type": "BOOLEAN"},
+        "object": {"type": "STRING"},
+        "match": {"type": "STRING", "enum": ["yes", "no", "unsure"]},
+        "horizontal": {"type": "STRING", "enum": ["left", "center", "right", "none"]},
+        "vertical": {"type": "STRING", "enum": ["top", "middle", "bottom", "none"]},
+        "distance": {"type": "STRING", "enum": ["too_far", "ok", "too_close", "none"]},
+        "parts": {"type": "ARRAY", "items": {"type": "STRING", "enum": list(CHECK_FIELDS)}},
+        "text": {"type": "STRING"},
+        "next": {"type": "STRING", "enum": list(SCOUT_NEXT)},
+    },
+    "required": ["found", "object", "match", "horizontal", "vertical", "distance", "parts", "text", "next"],
+}
+
+
+def clean_scout(raw: dict | None) -> dict:
+    """Make the scout reply safe for the phone: every field present, only known values."""
+    raw = raw or {}
+
+    def pick(key, allowed, default):
+        v = str(raw.get(key, "")).strip().lower()
+        return v if v in allowed else default
+
+    found = raw.get("found") in (True, "true", "True", 1)
+    parts = raw.get("parts") if isinstance(raw.get("parts"), list) else []
+    out = {
+        "found": found,
+        "object": str(raw.get("object") or "").strip()[:40] or ("nothing clear" if not found else "something"),
+        "match": pick("match", ("yes", "no", "unsure"), "unsure"),
+        "horizontal": pick("horizontal", ("left", "center", "right", "none"), "none" if not found else "center"),
+        "vertical": pick("vertical", ("top", "middle", "bottom", "none"), "none" if not found else "middle"),
+        "distance": pick("distance", ("too_far", "ok", "too_close", "none"), "none" if not found else "ok"),
+        "parts": [p for p in dict.fromkeys(str(p).lower() for p in parts) if p in CHECK_FIELDS],
+        "text": " ".join(str(raw.get("text") or "").split()[:16])[:120],
+        "next": pick("next", SCOUT_NEXT, "none"),
+    }
+    if not found:
+        out.update(match="unsure", parts=[], text="")
+    return out
