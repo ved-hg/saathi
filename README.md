@@ -1,6 +1,11 @@
 # Saathi (साथी)
 
 A phone web app for people who are blind or have low vision. Point the camera, tap anywhere, and Saathi says what it is, out loud, in Hindi or English.
+
+**New: Guide + checks.** Press **Guide**, say what you want to read ("my medicine bottle"), and Saathi steers you to it with soft
+ticks, gentle words and small vibrations, checks it is the right thing, asks you to turn the bottle to find the expiry date,
+and then reads it. For Read and Money, the AI reads the photo **5 times independently** and Saathi only says what the
+readings agree on: **sure**, **probably**, or **not sure** (on medicine and money it then refuses to guess).
 HAI course project, BITS Pilani.
 
 **Live app:** https://saathi-wnxj.onrender.com  ·  Study settings: https://saathi-wnxj.onrender.com/#study
@@ -9,9 +14,11 @@ HAI course project, BITS Pilani.
 
 ```
 saathi/
-  app/main.py        FastAPI server: POST /ask, GET /health, serves the web page
-  app/prompts.py     All AI rules (Version A and Version B prompts, 25-word cap, language choice)
-  static/            The web page (index.html, app.js, style.css, Carlito font)
+  app/main.py        FastAPI server: POST /ask, POST /scout, GET /health, serves the web page
+  app/prompts.py     All AI rules (Version A and B prompts, check prompt, scout prompt, 25-word cap, language choice)
+  app/consensus.py   The checks: compares the independent readings, decides sure / probably / not sure, what to say
+  static/            The web page (index.html, app.js, guide.js, style.css, Carlito font)
+  tests/             python -m pytest -q tests   and   node tests/guide.test.js
   tools/try_ask.py   Send a photo from your laptop to /ask (for the test checklist)
   render.yaml        One-click deploy to Render (free)
 ```
@@ -51,17 +58,80 @@ Free Render servers sleep after 15 minutes idle; the first open then takes about
 | Repeat | Say "repeat" / "dobara" |
 | Call family | Press and **hold** **Help** for 1 second |
 | Reply language | Top-right button: Auto (same as the question) → हिंदी → English |
-| Beeps (Version B) | 1 beep = sure. 2 beeps = not sure, with a retake tip |
+| **Guide** (Version B) | Press **Guide** (or say "help me find my medicine"). Say or pick what to find. Follow the ticks. Tap any time to read straight away. Press **Stop** to stop |
+| Sounds (Version B) | 1 beep = sure. 2 beeps = probably. 1 low long tone = not sure, with a retake tip |
+
+## 3a. The Guide (live help to point the camera)
+
+A blind user cannot see whether the label is in the photo, so Saathi helps them get there **before** it reads anything.
+
+**What the user does**
+1. Press **Guide**. Saathi asks: *"What would you like me to help you find?"*
+2. Say it ("my medicine bottle", "meri dawai ki patti", "a 500 rupee note", "the sign") or press one of the big buttons.
+3. Hold the item in front of you and move **the phone** slowly. Follow the ticks and the occasional soft word.
+4. For a bottle, box or strip, Saathi asks you to turn or flip it until it has seen everything it needs (for example the name on one side and the expiry date on another).
+5. One clear buzz and a short chime: *"Got it, thank you. Let me check that carefully."* Then the answer with how sure it is.
+
+**What the user hears and feels**
+
+| Cue | Meaning |
+|---|---|
+| Soft ticks, slow | Looking, nothing good yet |
+| Ticks get faster and higher | Getting closer to a good photo |
+| Ticks in the **left** or **right** ear (earphones) | Move the phone that way |
+| Small tap (vibration) | Getting closer |
+| Soft double tap | It is in the right place |
+| Two falling notes + long double buzz | That is not the thing you asked for (*"This looks like a water bottle, not your bottle. If it is the right one, just tap the screen and I'll read it."*) |
+| Rising chime + long buzz | Photo taken, checking now |
+
+Words are short, polite and rare: a different line at most every ~1.2 s after the last one ended, the same line at most every 6 s, and never while you are speaking.
+Examples: *"Move the phone a little to the left, please."* · *"There's a shine on it. Please tilt it slightly away from the light."* · *"Lovely, just hold it still for a moment."* · *"I can read the name and strength. Now please turn it slowly so I can find the expiry date."*
+All lines exist in Hindi too; the language follows what the user said (Hinglish counts as Hindi).
+
+**Talking during the Guide** (press **Speak**): "stop" / "bas" (read what we have, or stop) · "read now" / "abhi padho" · "what is it?" / "kya hai?" · "only the expiry" / "sirf expiry" (changes what it looks for) · a new item ("no, the strip") starts over for that item.
+
+**How it works**
+
+| Layer | How often | Where | Job |
+|---|---|---|---|
+| Phone checks (`static/guide.js`) | 5 times a second | on the phone, no internet | light, shaking, blur, glare, is there print in the middle |
+| Scout (`POST /scout`) | about every 2 s, small 512 px frame | Gemini, minimal thinking | is it there, is it the right thing, where (left/right/up/down), too far/close, which parts are readable, what to do next |
+| Checks (`POST /ask`) | once at the end | Gemini, N parallel readings | the answer, with sure / probably / not sure |
+
+The frame that is sent for the final reading is the **exact frame the scout said was readable** (kept only if the phone was steady and sharp at that moment), so the slow AI does not make the photo late. For bottles, up to 3 such frames (different sides) are put side by side into one image.
+
+If the scout cannot be reached (no internet, quota used up), the Guide says so once and continues with **sounds only**: the phone takes the photo by itself when its own checks say the print in the middle is sharp, steady and glare-free.
+
+**Tuning on a real phone:** open the app with `#debug` at the end of the link. During the Guide a line at the top shows light, movement, print, sharpness, glare and the last scout reply. The thresholds are at the top of `static/guide.js`.
+
+## 3b. The checks (Read and Money, Version B)
+
+One AI answer can be confidently wrong, for example a strength or expiry date "read" through glare. So Saathi asks the AI the same question **5 times independently** (in parallel, so it takes about as long as one), and compares the key facts: medicine name, strength, expiry date, note value, or the main words.
+
+| Checks that agree (of 5) | Level | Sound | What Saathi says |
+|---|---|---|---|
+| 4–5 | Sure | 1 beep | *"Paracetamol 500 mg. Expiry March 2027."* |
+| 3 | Probably | 2 beeps | *"Paracetamol, probably 500 mg. Expiry March 2027."* |
+| 2 or less | Not sure | 1 low tone | Medicine / money / food: *"I couldn't read the strength clearly, so I won't guess. Some checks said 500 mg, others 650 mg."* + a retake tip |
+
+- If most checks could not see a field, Saathi says so instead of trusting the one or two that "read" it (*"I couldn't see the expiry date."*; after turning a bottle all the way: *"I looked all around, but couldn't find the expiry date."*).
+- An expired medicine is a warning: *"Careful. This expired in January 2026."*
+- Signs and papers are low stakes: the thresholds are lower and it may say *"I'm not sure what it says. It might be: …"*.
+- If some checks fail (busy model, quota), it answers with the ones that came back, if there are at least 3.
+- Study settings let you choose 1, 3 or 5 checks. Scene mode ("What's ahead") stays a single fast answer.
+
+**Quota:** every answer in Read/Money is 5 AI requests, and the Guide adds about one request every 2 seconds. The free Gemini tier has per-minute limits. If you see "AI is busy" often, set `CHECKS=3` and/or raise the scout gap (`SCOUT_GAP` at the top of the Guide section in `static/app.js`). The server already moves to the next model when one is busy.
 
 ## 4. Study mode (hidden)
 
 Tap the **Saathi** title **5 times**, or open the link with `#study` at the end (`https://…onrender.com/#study`).
 
 - **Version A**: plain AI. Long answers, no beeps, no confidence, no retake tips.
-- **Version B**: Saathi. All the rules.
+- **Version B**: Saathi. All the rules, plus the **Guide** button and the **checks** for Read and Money (the Guide button is hidden in Version A).
+- **Checks per answer**: 1, 3 or 5 (Version B, Read and Money). 1 check = the AI's own sure/not sure, as before.
 - Participant ID, task name, family phone number for Help.
 - **Phone check**: shows if the page is https, the camera is on, voice input works, and a Hindi voice is installed, plus buttons to test both voices.
-- Every question is saved on the phone (it survives reloads): timestamp, participant, version, task, mode, question, language, answer, detail, confidence, hazard, response time (ms, from tap to answer), model time, model, error.
+- Every question is saved on the phone (it survives reloads): timestamp, participant, version, task, mode, question, language, answer, detail, confidence, level (sure / probably / unsure), checks_agree (e.g. 4/5), checks, hazard, response time (ms, from tap to answer), model time, model, guided (ready = found everything / searched = turned all around / manual = user tapped / local = sounds-only), guide_time_ms (from Guide to photo), scout_looks, sides_sent, error.
 - **Download CSV** opens in Excel (UTF-8, Hindi shows correctly). **Clear log** needs two taps.
 
 Use the same phone for a whole participant; the log is stored in that phone's browser.
@@ -88,6 +158,11 @@ It prints the JSON, total time, and warns if the answer is over 25 words or slow
 | Hindi question | Answer in Devanagari |
 | Corridor with a step | Starts "Careful. Step…", `hazard: true` |
 | Speed | Under ~4 s (see `X-Model-Ms` / `response_time_ms`) |
+| Read, glare on strength | `level` probably or unsure, no strength said, retake tip |
+| Guide, bottle | Asks what to find, steers with ticks, asks you to turn it, reads name + expiry, `guided: ready`, `sides_sent` 2 |
+| Guide, wrong item (water bottle when you said medicine) | *"This looks like a water bottle…"* + long double buzz |
+| Guide, airplane mode after it starts | Says it will guide with sounds, still takes the photo |
+| Guide, iPhone | Ticks and voice work; **no vibration** (iPhone browsers do not allow it) |
 | CSV | One row per question |
 
 ## 6. If something doesn't work
@@ -103,6 +178,14 @@ It prints the JSON, total time, and warns if the answer is over 25 words or slow
 | "The AI is busy" | Google's free tier is sometimes overloaded (HTTP 503). The server moves on to the next model in `GEMINI_MODEL` and skips a busy model for 60 s. Tap again |
 | Model not found | Models change; set `GEMINI_MODEL` to a current name from https://ai.google.dev/gemini-api/docs/models. The server already tries the next model in the list |
 
+## Tests
+
+```bash
+.venv/bin/pip install pytest
+.venv/bin/python -m pytest -q tests      # the checks: normalising dates/mg/values, sure/probably/not sure, Hindi, expired
+node tests/guide.test.js                 # the phone checks: dark, blur, glare, shaking, print
+```
+
 ## API
 
 `POST /ask` (multipart form)
@@ -116,5 +199,14 @@ It prints the JSON, total time, and warns if the answer is over 25 words or slow
 | `lang` | `auto` · `hi` · `en` |
 | `last_lang` | `hi` · `en`, language to use when there is no question |
 
-Returns `{"speak": "...", "detail": "...", "confidence": "high"|"low", "hazard": true|false, "lang": "hi"|"en"}`, with headers `X-Model` and `X-Model-Ms`.
+| `checks` | Version B, Read and Money: number of independent readings (default `CHECKS`, 5) |
+| `views` | Guide: how many sides are in the photo (1-3, side by side) |
+| `searched` | Guide: `1` if the user turned the item all around |
+| `focus` | Guide: what they want read, e.g. `the expiry date` |
+
+Returns `{"speak": "...", "detail": "...", "confidence": "high"|"low", "hazard": true|false, "lang": "hi"|"en", "level": "sure"|"probably"|"unsure"|null, "agree": "4/5", "checks": 5, "kind": "medicine", "fields": {...}}`, with headers `X-Model` and `X-Model-Ms`.
+
+`POST /scout` (multipart form): `photo` (small JPEG, about 512 px), `target` (what the user asked for), `focus`, `kind`, `seen` (text read so far), `n`.
+Returns `{"found", "object", "match": "yes"|"no"|"unsure", "horizontal": "left"|"center"|"right"|"none", "vertical": "top"|"middle"|"bottom"|"none", "distance": "too_far"|"ok"|"too_close"|"none", "parts": ["name","expiry",...], "text", "next": "none"|"rotate"|"flip"|"tilt"|"light"|"steady"|"unfold"}`.
+Has its own rate limit (`SCOUT_LIMIT_PER_MIN`, 45). With `SAATHI_MOCK=1` it plays a fixed script (not found → found on the left → name readable, turn it → expiry readable) so the Guide can be rehearsed without a key.
 The server also enforces the rules: in Version B, `speak` is cut to 25 words at a sentence end (the rest moves to `detail`), and hazards always start with "Careful." / "सावधान।".
