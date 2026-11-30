@@ -1,0 +1,116 @@
+"""Unit tests for the 5 checks. Run: python -m pytest -q tests"""
+import datetime as dt
+
+from app.consensus import decide, norm_expiry, norm_strength, norm_value, norm_name, same
+
+TODAY = dt.date(2026, 11, 30)
+
+
+def med(name="Paracetamol", strength="500 mg", expiry="03/2027", **kw):
+    r = {"kind": "medicine", "name": name, "strength": strength, "expiry": expiry, "value": "", "text": "",
+         "unclear": [], "reason": "none", "speak": f"{name} {strength}.", "detail": "Strip of 10 tablets."}
+    r.update(kw)
+    return r
+
+
+def test_normalisers():
+    assert norm_expiry("EXP 03/2027") == norm_expiry("MAR 2027") == norm_expiry("March-27") == "2027-03"
+    assert norm_expiry("15.03.2027") == norm_expiry("2027-03") == "2027-03"
+    assert norm_expiry("Use before 2028") == "2028"
+    assert norm_strength("500mg") == norm_strength("500 MG") == norm_strength("500 milligrams") == "500mg"
+    assert norm_strength("500 mg") != norm_strength("650 mg")
+    assert norm_value("₹500") == norm_value("500 rupees") == norm_value("five hundred") == "500"
+    assert same("name", norm_name("Dolo 650 Tablets"), norm_name("DOLO"))
+    assert same("name", norm_name("Paracetamol IP"), norm_name("paracetamol"))
+    assert not same("name", norm_name("Paracetamol"), norm_name("Amlodipine"))
+
+
+def test_all_agree_is_sure():
+    r = decide([med() for _ in range(5)], "en", today=TODAY)
+    assert r["level"] == "sure" and r["confidence"] == "high" and r["agree"] == "5/5"
+    assert r["speak"] == "Paracetamol 500 mg. Expiry March 2027."
+    assert r["detail"] == "Strip of 10 tablets."
+    assert not r["hazard"]
+
+
+def test_formatting_differences_still_agree():
+    rs = [med(), med(strength="500mg"), med(expiry="MAR 2027"), med(name="PARACETAMOL IP"), med()]
+    r = decide(rs, "en", today=TODAY)
+    assert r["level"] == "sure", r
+
+
+def test_three_of_five_is_probably():
+    rs = [med(), med(), med(), med(strength="650 mg"), med(strength="650 mg")]
+    r = decide(rs, "en", today=TODAY)
+    assert r["level"] == "probably" and r["agree"] == "3/5"
+    assert "probably 500 mg" in r["speak"]
+
+
+def test_disagreement_on_medicine_refuses_to_guess():
+    rs = [med(strength="500 mg"), med(strength="650 mg"), med(strength="250 mg"), med(strength="500 mg"), med(strength="650 mg")]
+    r = decide(rs, "en", today=TODAY)
+    assert r["level"] == "unsure" and r["confidence"] == "low"
+    assert "won't guess" in r["speak"] and "500 mg" in r["speak"] and "650 mg" in r["speak"]
+    assert r["detail"] == ""  # no detail from a reading we can't trust
+
+
+def test_hidden_expiry_is_reported_not_invented():
+    # 3 checks could not see it, 2 'read' a date: do not say the date.
+    rs = [med(expiry=""), med(expiry=""), med(expiry="", unclear=["expiry"]), med(expiry="08/2027"), med(expiry="03/2027")]
+    r = decide(rs, "en", today=TODAY)
+    assert "2027" not in r["speak"].split("Expiry")[0] or "Expiry" not in r["speak"]
+    assert "expiry date" in r["speak"]
+    assert r["fields"]["expiry"]["status"] in ("missing", "unreadable")
+
+
+def test_searched_all_around():
+    rs = [med(expiry="") for _ in range(5)]
+    r = decide(rs, "en", searched=True, today=TODAY)
+    assert "looked all around" in r["speak"]
+
+
+def test_expired_medicine_is_a_warning():
+    r = decide([med(expiry="01/2026") for _ in range(5)], "en", today=TODAY)
+    assert r["hazard"] and r["speak"].startswith("Careful. This expired in January 2026.")
+
+
+def test_hindi_output():
+    r = decide([med() for _ in range(5)], "hi", today=TODAY)
+    assert r["speak"] == "Paracetamol 500 mg। एक्सपायरी मार्च 2027।"
+    rs = [med(strength="500 mg"), med(strength="650 mg"), med(strength="250 mg"), med(), med(strength="650 mg")]
+    assert "अंदाज़ा नहीं" in decide(rs, "hi", today=TODAY)["speak"]
+
+
+def money(v, **kw):
+    r = {"kind": "money", "name": "", "strength": "", "expiry": "", "value": v, "text": "", "unclear": [],
+         "reason": "none", "speak": f"This is a {v} rupee note.", "detail": ""}
+    r.update(kw)
+    return r
+
+
+def test_money():
+    assert decide([money("500")] * 5, "en", mode="note")["speak"] == "This is a 500 rupee note."
+    r = decide([money("500"), money("200"), money("500"), money("200"), money("")], "en", mode="note")
+    assert r["level"] == "unsure" and "won't guess" in r["speak"]
+    assert decide([money("500")] * 5, "hi", mode="note")["speak"] == "यह 500 रुपये का नोट है।"
+
+
+def test_sign_text_uses_agreeing_wording():
+    def sign(t, s):
+        return {"kind": "sign", "text": t, "speak": s, "unclear": [], "reason": "none"}
+    rs = [sign("Platform 2 Exit", "The sign says Platform 2, Exit."), sign("PLATFORM 2 EXIT", "It says Platform 2 Exit."),
+          sign("Platform 2 Exit ->", "Platform 2 Exit."), sign("Platform 2", "Platform 2."), sign("Exit Platform 2", "Exit, platform 2.")]
+    r = decide(rs, "en")
+    assert r["level"] == "sure" and "Platform 2" in r["speak"]
+
+
+def test_single_check_uses_self_report():
+    assert decide([med()], "en", today=TODAY)["level"] == "sure"
+    assert decide([med(unclear=["strength"])], "en", today=TODAY)["level"] == "unsure"
+
+
+def test_empty_and_broken_readings():
+    assert decide([], "en")["level"] == "unsure"
+    assert decide([None, None], "en")["checks"] == 0
+    r = decide([med(), None, med(), med()], "en", today=TODAY)
+    assert r["checks"] == 3 and r["level"] == "sure"
