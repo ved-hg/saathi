@@ -275,7 +275,8 @@ def _missing_sentence(f: dict, lang: str, searched: bool) -> str:
             return f"मैंने चारों तरफ़ देखा, पर {lab} नहीं मिल{'ी' if fem else 'ा'}।"
         return f"मुझे {lab} नहीं दिख{'ी' if fem else 'ा'}।"
     if f["status"] == "unreadable":
-        return f"I could see the {lab}, but not clearly enough to read it."
+        # The readings think the field is there but unclear. Don't claim we saw it: on a torn strip it may be gone.
+        return f"I couldn't read the {lab}."
     if searched:
         return f"I looked all around, but couldn't find the {lab}."
     return f"I couldn't see the {lab}."
