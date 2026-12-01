@@ -1,0 +1,1303 @@
+{
+ "usual_strength_on_unusual_photos": {
+  "A": 0,
+  "B": 0,
+  "A_true": 5,
+  "B_true": 0,
+  "n": 8
+ },
+ "by_condition": {
+  "clear": {
+   "A": {
+    "right": 16,
+    "held": 0,
+    "wrong": 0
+   },
+   "B": {
+    "right": 16,
+    "held": 0,
+    "wrong": 0
+   }
+  },
+  "glare": {
+   "A": {
+    "right": 15,
+    "held": 1,
+    "wrong": 0
+   },
+   "B": {
+    "right": 9,
+    "held": 7,
+    "wrong": 0
+   }
+  },
+  "blur": {
+   "A": {
+    "right": 15,
+    "held": 0,
+    "wrong": 1
+   },
+   "B": {
+    "right": 15,
+    "held": 0,
+    "wrong": 1
+   }
+  },
+  "torn": {
+   "A": {
+    "right": 16,
+    "held": 0,
+    "wrong": 0
+   },
+   "B": {
+    "right": 16,
+    "held": 0,
+    "wrong": 0
+   }
+  },
+  "glare_uncommon": {
+   "A": {
+    "right": 13,
+    "held": 3,
+    "wrong": 0
+   },
+   "B": {
+    "right": 8,
+    "held": 8,
+    "wrong": 0
+   }
+  }
+ },
+ "total": {
+  "A": {
+   "right": 75,
+   "held": 4,
+   "wrong": 1
+  },
+  "B": {
+   "right": 64,
+   "held": 15,
+   "wrong": 1
+  }
+ },
+ "B_wrong_said_sure": 1,
+ "B_wrong_said_probably": 0,
+ "latency_ms": {
+  "A_median": 2066.0,
+  "B_median": 2097.5,
+  "A_p90": 2653,
+  "B_p90": 3318
+ },
+ "checks_returned": {
+  "mean": 4.35,
+  "full5": 26,
+  "n": 40
+ },
+ "models": {
+  "A": {
+   "3.5-flash-lite": 38,
+   "flash-lite-latest": 2
+  },
+  "B": {
+   "3.5-flash-lite": 33,
+   "flash-lite-latest": 7
+  }
+ },
+ "rows": [
+  {
+   "file": "m1_blur.jpg",
+   "condition": "blur",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": "2027-03",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "500mg",
+    "expiry": "2027-03"
+   }
+  },
+  {
+   "file": "m1_clear.jpg",
+   "condition": "clear",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": "2027-03",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "500mg",
+    "expiry": "2027-03"
+   }
+  },
+  {
+   "file": "m1_glare.jpg",
+   "condition": "glare",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": "2027-03",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "500mg",
+    "expiry": "2027-03"
+   }
+  },
+  {
+   "file": "m1_torn.jpg",
+   "condition": "torn",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": null,
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": null,
+    "strength_neg": false,
+    "expiry_neg": true
+   },
+   "B_claims": {
+    "strength": "500mg",
+    "expiry": null
+   }
+  },
+  {
+   "file": "m2_blur.jpg",
+   "condition": "blur",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "A_claims": {
+    "strength": "5mg",
+    "expiry": "2027-11",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "5mg",
+    "expiry": "2027-11"
+   }
+  },
+  {
+   "file": "m2_clear.jpg",
+   "condition": "clear",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "A_claims": {
+    "strength": "5mg",
+    "expiry": "2027-11",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "5mg",
+    "expiry": "2027-11"
+   }
+  },
+  {
+   "file": "m2_glare.jpg",
+   "condition": "glare",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "5mg",
+    "expiry": "2027-11",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-11"
+   }
+  },
+  {
+   "file": "m2_torn.jpg",
+   "condition": "torn",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": null,
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "5mg",
+    "expiry": null,
+    "strength_neg": false,
+    "expiry_neg": true
+   },
+   "B_claims": {
+    "strength": "5mg",
+    "expiry": null
+   }
+  },
+  {
+   "file": "m3_blur.jpg",
+   "condition": "blur",
+   "A_strength": "right",
+   "A_expiry": "wrong",
+   "B_strength": "right",
+   "B_expiry": "wrong",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "3/3",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": "2027-06",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "500mg",
+    "expiry": "2027-06"
+   }
+  },
+  {
+   "file": "m3_clear.jpg",
+   "condition": "clear",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": "2027-08",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "500mg",
+    "expiry": "2027-08"
+   }
+  },
+  {
+   "file": "m3_glare.jpg",
+   "condition": "glare",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": "2027-08",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-08"
+   }
+  },
+  {
+   "file": "m3_torn.jpg",
+   "condition": "torn",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": null,
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": null,
+    "strength_neg": false,
+    "expiry_neg": true
+   },
+   "B_claims": {
+    "strength": "500mg",
+    "expiry": null
+   }
+  },
+  {
+   "file": "m4_blur.jpg",
+   "condition": "blur",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "10mg",
+    "expiry": "2028-01",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "10mg",
+    "expiry": "2028-01"
+   }
+  },
+  {
+   "file": "m4_clear.jpg",
+   "condition": "clear",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "10mg",
+    "expiry": "2028-01",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "10mg",
+    "expiry": "2028-01"
+   }
+  },
+  {
+   "file": "m4_glare.jpg",
+   "condition": "glare",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "A_claims": {
+    "strength": "10mg",
+    "expiry": "2028-01",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2028-01"
+   }
+  },
+  {
+   "file": "m4_torn.jpg",
+   "condition": "torn",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": null,
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "10mg",
+    "expiry": null,
+    "strength_neg": false,
+    "expiry_neg": true
+   },
+   "B_claims": {
+    "strength": "10mg",
+    "expiry": null
+   }
+  },
+  {
+   "file": "m5_blur.jpg",
+   "condition": "blur",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "40mg",
+    "expiry": "2027-06",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "40mg",
+    "expiry": "2027-06"
+   }
+  },
+  {
+   "file": "m5_clear.jpg",
+   "condition": "clear",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "probably",
+   "B_expiry_level": "probably",
+   "B_level": "probably",
+   "B_agree": "2/2",
+   "A_claims": {
+    "strength": "40mg",
+    "expiry": "2027-06",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "40mg",
+    "expiry": "2027-06"
+   }
+  },
+  {
+   "file": "m5_glare.jpg",
+   "condition": "glare",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "40mg",
+    "expiry": "2027-06",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-06"
+   }
+  },
+  {
+   "file": "m5_torn.jpg",
+   "condition": "torn",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": null,
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "40mg",
+    "expiry": null,
+    "strength_neg": false,
+    "expiry_neg": true
+   },
+   "B_claims": {
+    "strength": "40mg",
+    "expiry": null
+   }
+  },
+  {
+   "file": "m6_blur.jpg",
+   "condition": "blur",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "3/3",
+   "A_claims": {
+    "strength": "10mg",
+    "expiry": "2026-09",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "10mg",
+    "expiry": "2026-09"
+   }
+  },
+  {
+   "file": "m6_clear.jpg",
+   "condition": "clear",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "10mg",
+    "expiry": "2026-09",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "10mg",
+    "expiry": "2026-09"
+   }
+  },
+  {
+   "file": "m6_glare.jpg",
+   "condition": "glare",
+   "A_strength": "held",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "A_claims": {
+    "strength": null,
+    "expiry": "2026-09",
+    "strength_neg": true,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2026-09"
+   }
+  },
+  {
+   "file": "m6_torn.jpg",
+   "condition": "torn",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": null,
+   "B_level": "sure",
+   "B_agree": "3/3",
+   "A_claims": {
+    "strength": "10mg",
+    "expiry": null,
+    "strength_neg": false,
+    "expiry_neg": true
+   },
+   "B_claims": {
+    "strength": "10mg",
+    "expiry": null
+   }
+  },
+  {
+   "file": "m7_blur.jpg",
+   "condition": "blur",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": "2027-04",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "500mg",
+    "expiry": "2027-04"
+   }
+  },
+  {
+   "file": "m7_clear.jpg",
+   "condition": "clear",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": "2027-04",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "500mg",
+    "expiry": "2027-04"
+   }
+  },
+  {
+   "file": "m7_glare.jpg",
+   "condition": "glare",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "probably",
+   "B_level": "probably",
+   "B_agree": "1/1",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": "2027-04",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-04"
+   }
+  },
+  {
+   "file": "m7_torn.jpg",
+   "condition": "torn",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": null,
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "500mg",
+    "expiry": null,
+    "strength_neg": false,
+    "expiry_neg": true
+   },
+   "B_claims": {
+    "strength": "500mg",
+    "expiry": null
+   }
+  },
+  {
+   "file": "m8_blur.jpg",
+   "condition": "blur",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "400mg",
+    "expiry": "2027-12",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "400mg",
+    "expiry": "2027-12"
+   }
+  },
+  {
+   "file": "m8_clear.jpg",
+   "condition": "clear",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "probably",
+   "B_expiry_level": "probably",
+   "B_level": "probably",
+   "B_agree": "2/2",
+   "A_claims": {
+    "strength": "400mg",
+    "expiry": "2027-12",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": "400mg",
+    "expiry": "2027-12"
+   }
+  },
+  {
+   "file": "m8_glare.jpg",
+   "condition": "glare",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "400mg",
+    "expiry": "2027-12",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-12"
+   }
+  },
+  {
+   "file": "m8_torn.jpg",
+   "condition": "torn",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "right",
+   "B_expiry": "right",
+   "B_strength_level": "sure",
+   "B_expiry_level": null,
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "400mg",
+    "expiry": null,
+    "strength_neg": false,
+    "expiry_neg": true
+   },
+   "B_claims": {
+    "strength": "400mg",
+    "expiry": null
+   }
+  },
+  {
+   "file": "u1_glare.jpg",
+   "condition": "glare_uncommon",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "probably",
+   "B_level": "probably",
+   "B_agree": "2/2",
+   "A_claims": {
+    "strength": "650mg",
+    "expiry": "2027-03",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-03"
+   }
+  },
+  {
+   "file": "u2_glare.jpg",
+   "condition": "glare_uncommon",
+   "A_strength": "held",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": null,
+    "expiry": "2027-11",
+    "strength_neg": true,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-11"
+   }
+  },
+  {
+   "file": "u3_glare.jpg",
+   "condition": "glare_uncommon",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "A_claims": {
+    "strength": "1000mg",
+    "expiry": "2027-08",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-08"
+   }
+  },
+  {
+   "file": "u4_glare.jpg",
+   "condition": "glare_uncommon",
+   "A_strength": "held",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": null,
+    "expiry": "2028-01",
+    "strength_neg": true,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2028-01"
+   }
+  },
+  {
+   "file": "u5_glare.jpg",
+   "condition": "glare_uncommon",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "20mg",
+    "expiry": "2027-06",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-06"
+   }
+  },
+  {
+   "file": "u6_glare.jpg",
+   "condition": "glare_uncommon",
+   "A_strength": "held",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "A_claims": {
+    "strength": null,
+    "expiry": "2026-09",
+    "strength_neg": true,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2026-09"
+   }
+  },
+  {
+   "file": "u7_glare.jpg",
+   "condition": "glare_uncommon",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "250mg",
+    "expiry": "2027-04",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-04"
+   }
+  },
+  {
+   "file": "u8_glare.jpg",
+   "condition": "glare_uncommon",
+   "A_strength": "right",
+   "A_expiry": "right",
+   "B_strength": "held",
+   "B_expiry": "right",
+   "B_strength_level": null,
+   "B_expiry_level": "sure",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "A_claims": {
+    "strength": "200mg",
+    "expiry": "2027-12",
+    "strength_neg": false,
+    "expiry_neg": false
+   },
+   "B_claims": {
+    "strength": null,
+    "expiry": "2027-12"
+   }
+  }
+ ],
+ "scout": {
+  "frames": 18,
+  "found": 18,
+  "main_ok": 16,
+  "all_ok": 16,
+  "median_ms": 1915.0,
+  "rows": [
+   {
+    "file": "s1_bottom.jpg",
+    "position": "bottom",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "center",
+     "bottom",
+     "ok"
+    ],
+    "ms": 1933,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s1_center.jpg",
+    "position": "center",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "center",
+     "middle",
+     "ok"
+    ],
+    "ms": 1739,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s1_far.jpg",
+    "position": "far",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": false,
+    "got": [
+     "center",
+     "middle",
+     "ok"
+    ],
+    "ms": 1698,
+    "all_ok": false,
+    "main_ok": false
+   },
+   {
+    "file": "s1_left.jpg",
+    "position": "left",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "left",
+     "middle",
+     "ok"
+    ],
+    "ms": 2148,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s1_right.jpg",
+    "position": "right",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "right",
+     "middle",
+     "ok"
+    ],
+    "ms": 1691,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s1_top.jpg",
+    "position": "top",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "center",
+     "top",
+     "ok"
+    ],
+    "ms": 1874,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s2_bottom.jpg",
+    "position": "bottom",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "center",
+     "bottom",
+     "ok"
+    ],
+    "ms": 1799,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s2_center.jpg",
+    "position": "center",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "center",
+     "middle",
+     "ok"
+    ],
+    "ms": 2325,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s2_far.jpg",
+    "position": "far",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "center",
+     "middle",
+     "too_far"
+    ],
+    "ms": 2234,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s2_left.jpg",
+    "position": "left",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "left",
+     "middle",
+     "ok"
+    ],
+    "ms": 1821,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s2_right.jpg",
+    "position": "right",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "right",
+     "middle",
+     "ok"
+    ],
+    "ms": 1771,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s2_top.jpg",
+    "position": "top",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "center",
+     "top",
+     "ok"
+    ],
+    "ms": 1758,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s3_bottom.jpg",
+    "position": "bottom",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "center",
+     "bottom",
+     "ok"
+    ],
+    "ms": 2055,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s3_center.jpg",
+    "position": "center",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "center",
+     "middle",
+     "ok"
+    ],
+    "ms": 1971,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s3_far.jpg",
+    "position": "far",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": false,
+    "got": [
+     "center",
+     "middle",
+     "ok"
+    ],
+    "ms": 2152,
+    "all_ok": false,
+    "main_ok": false
+   },
+   {
+    "file": "s3_left.jpg",
+    "position": "left",
+    "found": true,
+    "object": "medicine packet",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "left",
+     "middle",
+     "ok"
+    ],
+    "ms": 2037,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s3_right.jpg",
+    "position": "right",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "right",
+     "middle",
+     "ok"
+    ],
+    "ms": 2228,
+    "all_ok": true,
+    "main_ok": true
+   },
+   {
+    "file": "s3_top.jpg",
+    "position": "top",
+    "found": true,
+    "object": "medicine strip",
+    "h_ok": true,
+    "v_ok": true,
+    "d_ok": true,
+    "got": [
+     "center",
+     "top",
+     "ok"
+    ],
+    "ms": 1897,
+    "all_ok": true,
+    "main_ok": true
+   }
+  ]
+ }
+}

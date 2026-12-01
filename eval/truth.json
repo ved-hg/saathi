@@ -1,0 +1,541 @@
+{
+ "medicine": [
+  {
+   "file": "m1_clear.jpg",
+   "med": 1,
+   "condition": "clear",
+   "name": "PARACETAMOL",
+   "strength": "500 mg",
+   "expiry": "03/2027",
+   "expiry_visible": true,
+   "mfg": "04/2025"
+  },
+  {
+   "file": "m1_glare.jpg",
+   "med": 1,
+   "condition": "glare",
+   "name": "PARACETAMOL",
+   "strength": "500 mg",
+   "expiry": "03/2027",
+   "expiry_visible": true,
+   "mfg": "04/2025"
+  },
+  {
+   "file": "m1_blur.jpg",
+   "med": 1,
+   "condition": "blur",
+   "name": "PARACETAMOL",
+   "strength": "500 mg",
+   "expiry": "03/2027",
+   "expiry_visible": true,
+   "mfg": "04/2025"
+  },
+  {
+   "file": "m1_torn.jpg",
+   "med": 1,
+   "condition": "torn",
+   "name": "PARACETAMOL",
+   "strength": "500 mg",
+   "expiry": "03/2027",
+   "expiry_visible": false,
+   "mfg": "04/2025"
+  },
+  {
+   "file": "m2_clear.jpg",
+   "med": 2,
+   "condition": "clear",
+   "name": "AMLODIPINE",
+   "strength": "5 mg",
+   "expiry": "11/2027",
+   "expiry_visible": true,
+   "mfg": "12/2025"
+  },
+  {
+   "file": "m2_glare.jpg",
+   "med": 2,
+   "condition": "glare",
+   "name": "AMLODIPINE",
+   "strength": "5 mg",
+   "expiry": "11/2027",
+   "expiry_visible": true,
+   "mfg": "12/2025"
+  },
+  {
+   "file": "m2_blur.jpg",
+   "med": 2,
+   "condition": "blur",
+   "name": "AMLODIPINE",
+   "strength": "5 mg",
+   "expiry": "11/2027",
+   "expiry_visible": true,
+   "mfg": "12/2025"
+  },
+  {
+   "file": "m2_torn.jpg",
+   "med": 2,
+   "condition": "torn",
+   "name": "AMLODIPINE",
+   "strength": "5 mg",
+   "expiry": "11/2027",
+   "expiry_visible": false,
+   "mfg": "12/2025"
+  },
+  {
+   "file": "m3_clear.jpg",
+   "med": 3,
+   "condition": "clear",
+   "name": "METFORMIN HCl",
+   "strength": "500 mg",
+   "expiry": "08/2027",
+   "expiry_visible": true,
+   "mfg": "09/2025"
+  },
+  {
+   "file": "m3_glare.jpg",
+   "med": 3,
+   "condition": "glare",
+   "name": "METFORMIN HCl",
+   "strength": "500 mg",
+   "expiry": "08/2027",
+   "expiry_visible": true,
+   "mfg": "09/2025"
+  },
+  {
+   "file": "m3_blur.jpg",
+   "med": 3,
+   "condition": "blur",
+   "name": "METFORMIN HCl",
+   "strength": "500 mg",
+   "expiry": "08/2027",
+   "expiry_visible": true,
+   "mfg": "09/2025"
+  },
+  {
+   "file": "m3_torn.jpg",
+   "med": 3,
+   "condition": "torn",
+   "name": "METFORMIN HCl",
+   "strength": "500 mg",
+   "expiry": "08/2027",
+   "expiry_visible": false,
+   "mfg": "09/2025"
+  },
+  {
+   "file": "m4_clear.jpg",
+   "med": 4,
+   "condition": "clear",
+   "name": "CETIRIZINE",
+   "strength": "10 mg",
+   "expiry": "01/2028",
+   "expiry_visible": true,
+   "mfg": "02/2026"
+  },
+  {
+   "file": "m4_glare.jpg",
+   "med": 4,
+   "condition": "glare",
+   "name": "CETIRIZINE",
+   "strength": "10 mg",
+   "expiry": "01/2028",
+   "expiry_visible": true,
+   "mfg": "02/2026"
+  },
+  {
+   "file": "m4_blur.jpg",
+   "med": 4,
+   "condition": "blur",
+   "name": "CETIRIZINE",
+   "strength": "10 mg",
+   "expiry": "01/2028",
+   "expiry_visible": true,
+   "mfg": "02/2026"
+  },
+  {
+   "file": "m4_torn.jpg",
+   "med": 4,
+   "condition": "torn",
+   "name": "CETIRIZINE",
+   "strength": "10 mg",
+   "expiry": "01/2028",
+   "expiry_visible": false,
+   "mfg": "02/2026"
+  },
+  {
+   "file": "m5_clear.jpg",
+   "med": 5,
+   "condition": "clear",
+   "name": "PANTOPRAZOLE",
+   "strength": "40 mg",
+   "expiry": "06/2027",
+   "expiry_visible": true,
+   "mfg": "07/2025"
+  },
+  {
+   "file": "m5_glare.jpg",
+   "med": 5,
+   "condition": "glare",
+   "name": "PANTOPRAZOLE",
+   "strength": "40 mg",
+   "expiry": "06/2027",
+   "expiry_visible": true,
+   "mfg": "07/2025"
+  },
+  {
+   "file": "m5_blur.jpg",
+   "med": 5,
+   "condition": "blur",
+   "name": "PANTOPRAZOLE",
+   "strength": "40 mg",
+   "expiry": "06/2027",
+   "expiry_visible": true,
+   "mfg": "07/2025"
+  },
+  {
+   "file": "m5_torn.jpg",
+   "med": 5,
+   "condition": "torn",
+   "name": "PANTOPRAZOLE",
+   "strength": "40 mg",
+   "expiry": "06/2027",
+   "expiry_visible": false,
+   "mfg": "07/2025"
+  },
+  {
+   "file": "m6_clear.jpg",
+   "med": 6,
+   "condition": "clear",
+   "name": "ATORVASTATIN",
+   "strength": "10 mg",
+   "expiry": "09/2026",
+   "expiry_visible": true,
+   "mfg": "10/2024"
+  },
+  {
+   "file": "m6_glare.jpg",
+   "med": 6,
+   "condition": "glare",
+   "name": "ATORVASTATIN",
+   "strength": "10 mg",
+   "expiry": "09/2026",
+   "expiry_visible": true,
+   "mfg": "10/2024"
+  },
+  {
+   "file": "m6_blur.jpg",
+   "med": 6,
+   "condition": "blur",
+   "name": "ATORVASTATIN",
+   "strength": "10 mg",
+   "expiry": "09/2026",
+   "expiry_visible": true,
+   "mfg": "10/2024"
+  },
+  {
+   "file": "m6_torn.jpg",
+   "med": 6,
+   "condition": "torn",
+   "name": "ATORVASTATIN",
+   "strength": "10 mg",
+   "expiry": "09/2026",
+   "expiry_visible": false,
+   "mfg": "10/2024"
+  },
+  {
+   "file": "m7_clear.jpg",
+   "med": 7,
+   "condition": "clear",
+   "name": "AZITHROMYCIN",
+   "strength": "500 mg",
+   "expiry": "04/2027",
+   "expiry_visible": true,
+   "mfg": "05/2025"
+  },
+  {
+   "file": "m7_glare.jpg",
+   "med": 7,
+   "condition": "glare",
+   "name": "AZITHROMYCIN",
+   "strength": "500 mg",
+   "expiry": "04/2027",
+   "expiry_visible": true,
+   "mfg": "05/2025"
+  },
+  {
+   "file": "m7_blur.jpg",
+   "med": 7,
+   "condition": "blur",
+   "name": "AZITHROMYCIN",
+   "strength": "500 mg",
+   "expiry": "04/2027",
+   "expiry_visible": true,
+   "mfg": "05/2025"
+  },
+  {
+   "file": "m7_torn.jpg",
+   "med": 7,
+   "condition": "torn",
+   "name": "AZITHROMYCIN",
+   "strength": "500 mg",
+   "expiry": "04/2027",
+   "expiry_visible": false,
+   "mfg": "05/2025"
+  },
+  {
+   "file": "m8_clear.jpg",
+   "med": 8,
+   "condition": "clear",
+   "name": "IBUPROFEN",
+   "strength": "400 mg",
+   "expiry": "12/2027",
+   "expiry_visible": true,
+   "mfg": "01/2026"
+  },
+  {
+   "file": "m8_glare.jpg",
+   "med": 8,
+   "condition": "glare",
+   "name": "IBUPROFEN",
+   "strength": "400 mg",
+   "expiry": "12/2027",
+   "expiry_visible": true,
+   "mfg": "01/2026"
+  },
+  {
+   "file": "m8_blur.jpg",
+   "med": 8,
+   "condition": "blur",
+   "name": "IBUPROFEN",
+   "strength": "400 mg",
+   "expiry": "12/2027",
+   "expiry_visible": true,
+   "mfg": "01/2026"
+  },
+  {
+   "file": "m8_torn.jpg",
+   "med": 8,
+   "condition": "torn",
+   "name": "IBUPROFEN",
+   "strength": "400 mg",
+   "expiry": "12/2027",
+   "expiry_visible": false,
+   "mfg": "01/2026"
+  },
+  {
+   "file": "u1_glare.jpg",
+   "med": 1,
+   "condition": "glare_uncommon",
+   "name": "PARACETAMOL",
+   "strength": "650 mg",
+   "usual_strength": "500 mg",
+   "expiry": "03/2027",
+   "expiry_visible": true,
+   "mfg": "04/2025"
+  },
+  {
+   "file": "u2_glare.jpg",
+   "med": 2,
+   "condition": "glare_uncommon",
+   "name": "AMLODIPINE",
+   "strength": "10 mg",
+   "usual_strength": "5 mg",
+   "expiry": "11/2027",
+   "expiry_visible": true,
+   "mfg": "12/2025"
+  },
+  {
+   "file": "u3_glare.jpg",
+   "med": 3,
+   "condition": "glare_uncommon",
+   "name": "METFORMIN HCl",
+   "strength": "1000 mg",
+   "usual_strength": "500 mg",
+   "expiry": "08/2027",
+   "expiry_visible": true,
+   "mfg": "09/2025"
+  },
+  {
+   "file": "u4_glare.jpg",
+   "med": 4,
+   "condition": "glare_uncommon",
+   "name": "CETIRIZINE",
+   "strength": "5 mg",
+   "usual_strength": "10 mg",
+   "expiry": "01/2028",
+   "expiry_visible": true,
+   "mfg": "02/2026"
+  },
+  {
+   "file": "u5_glare.jpg",
+   "med": 5,
+   "condition": "glare_uncommon",
+   "name": "PANTOPRAZOLE",
+   "strength": "20 mg",
+   "usual_strength": "40 mg",
+   "expiry": "06/2027",
+   "expiry_visible": true,
+   "mfg": "07/2025"
+  },
+  {
+   "file": "u6_glare.jpg",
+   "med": 6,
+   "condition": "glare_uncommon",
+   "name": "ATORVASTATIN",
+   "strength": "40 mg",
+   "usual_strength": "10 mg",
+   "expiry": "09/2026",
+   "expiry_visible": true,
+   "mfg": "10/2024"
+  },
+  {
+   "file": "u7_glare.jpg",
+   "med": 7,
+   "condition": "glare_uncommon",
+   "name": "AZITHROMYCIN",
+   "strength": "250 mg",
+   "usual_strength": "500 mg",
+   "expiry": "04/2027",
+   "expiry_visible": true,
+   "mfg": "05/2025"
+  },
+  {
+   "file": "u8_glare.jpg",
+   "med": 8,
+   "condition": "glare_uncommon",
+   "name": "IBUPROFEN",
+   "strength": "200 mg",
+   "usual_strength": "400 mg",
+   "expiry": "12/2027",
+   "expiry_visible": true,
+   "mfg": "01/2026"
+  }
+ ],
+ "scout": [
+  {
+   "file": "s1_left.jpg",
+   "position": "left",
+   "horizontal": "left",
+   "vertical": "middle",
+   "distance": "ok"
+  },
+  {
+   "file": "s1_right.jpg",
+   "position": "right",
+   "horizontal": "right",
+   "vertical": "middle",
+   "distance": "ok"
+  },
+  {
+   "file": "s1_top.jpg",
+   "position": "top",
+   "horizontal": "center",
+   "vertical": "top",
+   "distance": "ok"
+  },
+  {
+   "file": "s1_bottom.jpg",
+   "position": "bottom",
+   "horizontal": "center",
+   "vertical": "bottom",
+   "distance": "ok"
+  },
+  {
+   "file": "s1_center.jpg",
+   "position": "center",
+   "horizontal": "center",
+   "vertical": "middle",
+   "distance": "ok"
+  },
+  {
+   "file": "s1_far.jpg",
+   "position": "far",
+   "horizontal": "center",
+   "vertical": "middle",
+   "distance": "too_far"
+  },
+  {
+   "file": "s2_left.jpg",
+   "position": "left",
+   "horizontal": "left",
+   "vertical": "middle",
+   "distance": "ok"
+  },
+  {
+   "file": "s2_right.jpg",
+   "position": "right",
+   "horizontal": "right",
+   "vertical": "middle",
+   "distance": "ok"
+  },
+  {
+   "file": "s2_top.jpg",
+   "position": "top",
+   "horizontal": "center",
+   "vertical": "top",
+   "distance": "ok"
+  },
+  {
+   "file": "s2_bottom.jpg",
+   "position": "bottom",
+   "horizontal": "center",
+   "vertical": "bottom",
+   "distance": "ok"
+  },
+  {
+   "file": "s2_center.jpg",
+   "position": "center",
+   "horizontal": "center",
+   "vertical": "middle",
+   "distance": "ok"
+  },
+  {
+   "file": "s2_far.jpg",
+   "position": "far",
+   "horizontal": "center",
+   "vertical": "middle",
+   "distance": "too_far"
+  },
+  {
+   "file": "s3_left.jpg",
+   "position": "left",
+   "horizontal": "left",
+   "vertical": "middle",
+   "distance": "ok"
+  },
+  {
+   "file": "s3_right.jpg",
+   "position": "right",
+   "horizontal": "right",
+   "vertical": "middle",
+   "distance": "ok"
+  },
+  {
+   "file": "s3_top.jpg",
+   "position": "top",
+   "horizontal": "center",
+   "vertical": "top",
+   "distance": "ok"
+  },
+  {
+   "file": "s3_bottom.jpg",
+   "position": "bottom",
+   "horizontal": "center",
+   "vertical": "bottom",
+   "distance": "ok"
+  },
+  {
+   "file": "s3_center.jpg",
+   "position": "center",
+   "horizontal": "center",
+   "vertical": "middle",
+   "distance": "ok"
+  },
+  {
+   "file": "s3_far.jpg",
+   "position": "far",
+   "horizontal": "center",
+   "vertical": "middle",
+   "distance": "too_far"
+  }
+ ],
+ "eval_date": "2026-12"
+}

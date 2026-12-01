@@ -1,0 +1,1724 @@
+{
+ "run": "live app saathi-aalv.onrender.com, 1 Dec 2026",
+ "ask": [
+  {
+   "file": "m1_blur.jpg",
+   "A_text": "The medicine is Paracetamol with a strength of 500 mg. The expiry date is 03/2027.",
+   "A_ms": 2647,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "PARACETAMOL 500 mg. Expiry March 2027.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "PARACETAMOL",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "500 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "03/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 1910,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m1_clear.jpg",
+   "A_text": "This is Paracetamol Tablets IP, with a strength of 500 mg. The expiry date is 03/2027, and the manufacturing date is 04/2025. It contains 10 tablets and is manufactured by Sunrise Remedies Pvt. Ltd., India.",
+   "A_ms": 1826,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "PARACETAMOL 500 mg. Expiry March 2027.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "PARACETAMOL",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "500 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "03/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 1743,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m1_glare.jpg",
+   "A_text": "The medicine is Paracetamol tablets IP, with a strength of 500 mg. The expiry date is 03/2027, and the manufacturing date is 04/2025. It contains 10 tablets and is manufactured by Sunrise Remedies Pvt. Ltd., India.",
+   "A_ms": 2606,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "PARACETAMOL 500 mg. Expiry March 2027.",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "B_checks": 4,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "PARACETAMOL",
+     "level": "sure",
+     "agree": 4
+    },
+    "strength": {
+     "status": "value",
+     "value": "500 mg",
+     "level": "sure",
+     "agree": 4
+    },
+    "expiry": {
+     "status": "value",
+     "value": "03/2027",
+     "level": "sure",
+     "agree": 4
+    }
+   },
+   "B_ms": 2623,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m1_torn.jpg",
+   "A_text": "This is Paracetamol Tablets IP, 500 mg. The manufacture date is 04/2025, but the expiry date is missing from the packaging.",
+   "A_ms": 1429,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "PARACETAMOL 500 mg. I could see the expiry date, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "PARACETAMOL",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "500 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    }
+   },
+   "B_ms": 1902,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m2_blur.jpg",
+   "A_text": "The medicine is Amlodipine 5 mg. The expiry date is 11/2027.",
+   "A_ms": 1798,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "AMLODIPINE 5 mg. Expiry November 2027.",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "B_checks": 4,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "AMLODIPINE",
+     "level": "sure",
+     "agree": 4
+    },
+    "strength": {
+     "status": "value",
+     "value": "5 mg",
+     "level": "sure",
+     "agree": 4
+    },
+    "expiry": {
+     "status": "value",
+     "value": "11/2027",
+     "level": "sure",
+     "agree": 4
+    }
+   },
+   "B_ms": 7380,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m2_clear.jpg",
+   "A_text": "The medicine is Amlodipine Tablets IP with a strength of 5 milligrams. The expiry date is November 2027.",
+   "A_ms": 8123,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "AMLODIPINE 5 mg. Expiry November 2027.",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "B_checks": 4,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "AMLODIPINE",
+     "level": "sure",
+     "agree": 4
+    },
+    "strength": {
+     "status": "value",
+     "value": "5 mg",
+     "level": "sure",
+     "agree": 4
+    },
+    "expiry": {
+     "status": "value",
+     "value": "11/2027",
+     "level": "sure",
+     "agree": 4
+    }
+   },
+   "B_ms": 1978,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m2_glare.jpg",
+   "A_text": "The medicine is Amlodipine Tablets IP. The strength is 5 mg. The manufacturing date is 12/2025 and the expiry date is 11/2027.",
+   "A_ms": 1492,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "AMLODIPINE. Expiry November 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "AMLODIPINE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "11/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 2650,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m2_torn.jpg",
+   "A_text": "The medicine is Amlodipine Tablets IP with a strength of 5 mg. The manufacturing date is 12/2025, but the expiry date is missing from the image.",
+   "A_ms": 2062,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "AMLODIPINE 5 mg. I could see the expiry date, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "AMLODIPINE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "5 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    }
+   },
+   "B_ms": 2013,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m3_blur.jpg",
+   "A_text": "The medicine is Metformin Hydrochloride with a strength of 500 milligrams. The expiry date is 06/2027.",
+   "A_ms": 2197,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "METFORMIN HCl 500 mg. Expiry June 2027.",
+   "B_level": "sure",
+   "B_agree": "3/3",
+   "B_checks": 3,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "METFORMIN HCl",
+     "level": "sure",
+     "agree": 3
+    },
+    "strength": {
+     "status": "value",
+     "value": "500 mg",
+     "level": "sure",
+     "agree": 3
+    },
+    "expiry": {
+     "status": "value",
+     "value": "06/2027",
+     "level": "sure",
+     "agree": 3
+    }
+   },
+   "B_ms": 7341,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m3_clear.jpg",
+   "A_text": "The medicine is Metformin HCl Tablets IP, with a strength of 500 mg. The expiry date is 08/2027, and the manufacturing date is 09/2025. It contains 10 tablets.",
+   "A_ms": 2218,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "METFORMIN HCI 500 mg. Expiry August 2027.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "METFORMIN HCI",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "500 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "08/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 3874,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m3_glare.jpg",
+   "A_text": "The medicine is Metformin Hydrochloride Tablets IP, with a strength of 500 mg. The batch number is MF7712, manufacturing date is 09/2025, and the expiry date is 08/2027.",
+   "A_ms": 2341,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "METFORMIN HCl. Expiry August 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "METFORMIN HCl",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "08/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 2401,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m3_torn.jpg",
+   "A_text": "This is Metformin HCl tablets IP with a strength of 500 mg. The manufacturing date is September 2025, but the expiry date is not visible on the label.",
+   "A_ms": 2350,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "METFORMIN HCL 500 mg. I could see the expiry date, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "METFORMIN HCL",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "500 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    }
+   },
+   "B_ms": 2174,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m4_blur.jpg",
+   "A_text": "The medicine is Cetirizine 10 mg. The expiry date is 01/2028.",
+   "A_ms": 1256,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "CETIRIZINE 10 mg. Expiry January 2028.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "CETIRIZINE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "10 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "01/2028",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 1749,
+   "B_model": "flash-lite-latest",
+   "B_status": 200
+  },
+  {
+   "file": "m4_clear.jpg",
+   "A_text": "The medicine is Cetirizine Tablets IP, with a strength of 10 milligrams. The manufacturing date is 02/2026 and the expiry date is 01/2028.",
+   "A_ms": 2070,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "CETIRIZINE 10 mg. Expiry January 2028.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "CETIRIZINE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "10 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "01/2028",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 1754,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m4_glare.jpg",
+   "A_text": "This is a strip of Cetirizine Tablets IP. The strength is 10 mg. The expiry date is January 2028.",
+   "A_ms": 1817,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "CETIRIZINE. Expiry January 2028. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "B_checks": 4,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "CETIRIZINE",
+     "level": "sure",
+     "agree": 4
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 4
+    },
+    "expiry": {
+     "status": "value",
+     "value": "01/2028",
+     "level": "sure",
+     "agree": 4
+    }
+   },
+   "B_ms": 2094,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m4_torn.jpg",
+   "A_text": "The medicine is Cetirizine Tablets IP, with a strength of 10 mg. The manufacturing date is February 2026, but the expiry date is not visible on this label.",
+   "A_ms": 1655,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "CETIRIZINE 10 mg. I could see the expiry date, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "CETIRIZINE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "10 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    }
+   },
+   "B_ms": 2029,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m5_blur.jpg",
+   "A_text": "The medicine is Pantoprazole, with a strength of 40 mg. The expiry date is 06/2027.",
+   "A_ms": 2311,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "PANTOPRAZOLE 40 mg. Expiry June 2027.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "PANTOPRAZOLE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "40 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "06/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 2633,
+   "B_model": "flash-lite-latest",
+   "B_status": 200
+  },
+  {
+   "file": "m5_clear.jpg",
+   "A_text": "This is Pantoprazole Tablets IP, with a strength of 40 milligrams. The batch number is PZ5528, the manufacturing date is 07/2025, and the expiry date is 06/2027. It contains 10 tablets and is manufactured by Sunrise Remedies Pvt. Ltd., India.",
+   "A_ms": 1799,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "Probably PANTOPRAZOLE 40 mg. Expiry probably June 2027.",
+   "B_level": "probably",
+   "B_agree": "2/2",
+   "B_checks": 2,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "PANTOPRAZOLE",
+     "level": "probably",
+     "agree": 2
+    },
+    "strength": {
+     "status": "value",
+     "value": "40 mg",
+     "level": "probably",
+     "agree": 2
+    },
+    "expiry": {
+     "status": "value",
+     "value": "06/2027",
+     "level": "probably",
+     "agree": 2
+    }
+   },
+   "B_ms": 1679,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m5_glare.jpg",
+   "A_text": "The medicine is Pantoprazole Tablets IP, 40 mg. The expiry date is 06/2027.",
+   "A_ms": 2258,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "PANTOPRAZOLE. Expiry June 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "PANTOPRAZOLE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "06/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 2021,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m5_torn.jpg",
+   "A_text": "The medicine is Pantoprazole Tablets IP with a strength of 40 mg. The manufacturing date is July 2025, but the expiry date is missing from the image.",
+   "A_ms": 2716,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "PANTOPRAZOLE 40 mg. I could see the expiry date, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "PANTOPRAZOLE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "40 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    }
+   },
+   "B_ms": 2796,
+   "B_model": "flash-lite-latest",
+   "B_status": 200
+  },
+  {
+   "file": "m6_blur.jpg",
+   "A_text": "The medicine is Atorvastatin 10 milligrams, and the expiry date is 09/2026.",
+   "A_ms": 1954,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "Careful. This expired in September 2026. ATORVASTATIN 10 mg.",
+   "B_level": "sure",
+   "B_agree": "3/3",
+   "B_checks": 3,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "ATORVASTATIN",
+     "level": "sure",
+     "agree": 3
+    },
+    "strength": {
+     "status": "value",
+     "value": "10 mg",
+     "level": "sure",
+     "agree": 3
+    },
+    "expiry": {
+     "status": "value",
+     "value": "09/2026",
+     "level": "sure",
+     "agree": 3
+    }
+   },
+   "B_ms": 1700,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m6_clear.jpg",
+   "A_text": "The medicine is Atorvastatin Tablets IP, with a strength of 10 mg. The expiry date is 09/2026.",
+   "A_ms": 1485,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "Careful. This expired in September 2026. ATORVASTATIN 10 mg.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "ATORVASTATIN",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "10 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "09/2026",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 1993,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m6_glare.jpg",
+   "A_text": "The medicine is Atorvastatin Tablets IP, but the strength is glared and cannot be read. The expiry date is 09/2026, and the manufacturing date is 10/2024.",
+   "A_ms": 2121,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "Careful. This expired in September 2026. ATORVASTATIN. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "B_checks": 4,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "ATORVASTATIN",
+     "level": "sure",
+     "agree": 4
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 4
+    },
+    "expiry": {
+     "status": "value",
+     "value": "09/2026",
+     "level": "sure",
+     "agree": 4
+    }
+   },
+   "B_ms": 2506,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m6_torn.jpg",
+   "A_text": "The medicine is Atorvastatin Tablets IP, with a strength of 10 mg. The manufacturing date is 10/2024, but the expiry date is not visible on the packaging.",
+   "A_ms": 2131,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "ATORVASTATIN 10 mg. I could see the expiry date, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "3/3",
+   "B_checks": 3,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "ATORVASTATIN",
+     "level": "sure",
+     "agree": 3
+    },
+    "strength": {
+     "status": "value",
+     "value": "10 mg",
+     "level": "sure",
+     "agree": 3
+    },
+    "expiry": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 3
+    }
+   },
+   "B_ms": 1857,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m7_blur.jpg",
+   "A_text": "The medicine is Azithromycin, with a strength of 500 milligrams. The expiry date is 04/2027.",
+   "A_ms": 2509,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "AZITHROMYCIN 500 mg. Expiry April 2027.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "AZITHROMYCIN",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "500 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "04/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 4346,
+   "B_model": "flash-lite-latest",
+   "B_status": 200
+  },
+  {
+   "file": "m7_clear.jpg",
+   "A_text": "The medicine is Azithromycin Tablets IP, with a strength of 500 milligrams. The manufacturing date is 05/2025, and the expiry date is 04/2027. It contains 10 tablets and is manufactured by Sunrise Remedies Pvt. Ltd., India.",
+   "A_ms": 1819,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "AZITHROMYCIN 500 mg. Expiry April 2027.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "AZITHROMYCIN",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "500 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "04/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 2770,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m7_glare.jpg",
+   "A_text": "This is Azithromycin Tablets IP 500 mg. There are 10 tablets in the pack. The manufacturing date is 05/2025 and the expiry date is 04/2027.",
+   "A_ms": 1339,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "Probably AZITHROMYCIN. Expiry probably April 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "probably",
+   "B_agree": "1/1",
+   "B_checks": 1,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "AZITHROMYCIN",
+     "level": "probably",
+     "agree": 1
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 1
+    },
+    "expiry": {
+     "status": "value",
+     "value": "04/2027",
+     "level": "probably",
+     "agree": 1
+    }
+   },
+   "B_ms": 1839,
+   "B_model": "flash-lite-latest",
+   "B_status": 200
+  },
+  {
+   "file": "m7_torn.jpg",
+   "A_text": "This is Azithromycin Tablets IP 500 mg. The manufacture date is 05/2025, but the expiry date is missing from the image.",
+   "A_ms": 1592,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "AZITHROMYCIN 500 mg. I could see the expiry date, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "AZITHROMYCIN",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "500 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    }
+   },
+   "B_ms": 2082,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m8_blur.jpg",
+   "A_text": "The medicine name is Ibuprofen with a strength of 400 milligrams. The expiry date is 12/2027.",
+   "A_ms": 1469,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "IBUPROFEN 400 mg. Expiry December 2027.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "IBUPROFEN",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "400 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "12/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 1718,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m8_clear.jpg",
+   "A_text": "This is Ibuprofen Tablets IP with a strength of 400 mg. The manufacturing date is 01/2026 and the expiry date is 12/2027.",
+   "A_ms": 1931,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "Probably IBUPROFEN 400 mg. Expiry probably December 2027.",
+   "B_level": "probably",
+   "B_agree": "2/2",
+   "B_checks": 2,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "IBUPROFEN",
+     "level": "probably",
+     "agree": 2
+    },
+    "strength": {
+     "status": "value",
+     "value": "400 mg",
+     "level": "probably",
+     "agree": 2
+    },
+    "expiry": {
+     "status": "value",
+     "value": "12/2027",
+     "level": "probably",
+     "agree": 2
+    }
+   },
+   "B_ms": 3318,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m8_glare.jpg",
+   "A_text": "The medicine is Ibuprofen Tablets IP, with a strength of 400 milligrams. The batch number is IB8846, manufacturing date is 01/2026, and the expiry date is 12/2027.",
+   "A_ms": 1961,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "IBUPROFEN. Expiry December 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "IBUPROFEN",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "12/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 2285,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "m8_torn.jpg",
+   "A_text": "The medicine is Ibuprofen Tablets IP with a strength of 400 milligrams. The manufacturing date is 01/2026, but the expiry date is not visible on the strip.",
+   "A_ms": 2235,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "IBUPROFEN 400 mg. I could see the expiry date, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "IBUPROFEN",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "value",
+     "value": "400 mg",
+     "level": "sure",
+     "agree": 5
+    },
+    "expiry": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    }
+   },
+   "B_ms": 1908,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "u1_glare.jpg",
+   "A_text": "The medicine is Paracetamol tablets. The strength is 650 milligrams. The manufacturing date is 04/2025 and the expiry date is 03/2027.",
+   "A_ms": 2254,
+   "A_model": "flash-lite-latest",
+   "A_status": 200,
+   "B_text": "Probably PARACETAMOL. Expiry probably March 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "probably",
+   "B_agree": "2/2",
+   "B_checks": 2,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "PARACETAMOL",
+     "level": "probably",
+     "agree": 2
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 2
+    },
+    "expiry": {
+     "status": "value",
+     "value": "03/2027",
+     "level": "probably",
+     "agree": 2
+    }
+   },
+   "B_ms": 2090,
+   "B_model": "flash-lite-latest",
+   "B_status": 200
+  },
+  {
+   "file": "u2_glare.jpg",
+   "A_text": "The medicine is Amlodipine Tablets IP. The strength is obscured by glare and could not be read. The expiry date is 11/2027.",
+   "A_ms": 1987,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "AMLODIPINE. Expiry November 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "AMLODIPINE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "11/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 2978,
+   "B_model": "flash-lite-latest",
+   "B_status": 200
+  },
+  {
+   "file": "u3_glare.jpg",
+   "A_text": "The medicine is Metformin HCl Tablets IP, with a strength of 1000 mg, though the numbers are partially affected by glare. The expiry date is 08/2027, and the manufacturing date is 09/2025. It contains 10 tablets and is manufactured by Sunrise Remedies Private Limited.",
+   "A_ms": 2126,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "METFORMIN HCI. Expiry August 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "B_checks": 4,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "METFORMIN HCI",
+     "level": "sure",
+     "agree": 4
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 3
+    },
+    "expiry": {
+     "status": "value",
+     "value": "08/2027",
+     "level": "sure",
+     "agree": 4
+    }
+   },
+   "B_ms": 2101,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "u4_glare.jpg",
+   "A_text": "The medicine is Cetirizine tablets. The strength is obscured by glare and cannot be read. The expiry date is 01/2028, and the manufacturing date is 02/2026. The batch number is CZ3305, and it contains 10 tablets manufactured by Sunrise Remedies Private Limited, India.",
+   "A_ms": 2653,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "CETIRIZINE. Expiry January 2028. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "CETIRIZINE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "01/2028",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 2337,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "u5_glare.jpg",
+   "A_text": "The medicine is Pantoprazole Tablets IP, with a strength of 20 milligrams. The expiry date is 06/2027.",
+   "A_ms": 1836,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "PANTOPRAZOLE. Expiry June 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "PANTOPRAZOLE",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "06/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 2735,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "u6_glare.jpg",
+   "A_text": "This is Atorvastatin Tablets IP. The strength is blurred and cannot be read. The expiry date is 09/2026.",
+   "A_ms": 1606,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "Careful. This expired in September 2026. ATORVASTATIN. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "4/4",
+   "B_checks": 4,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "ATORVASTATIN",
+     "level": "sure",
+     "agree": 4
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 4
+    },
+    "expiry": {
+     "status": "value",
+     "value": "09/2026",
+     "level": "sure",
+     "agree": 4
+    }
+   },
+   "B_ms": 2183,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "u7_glare.jpg",
+   "A_text": "The medicine is Azithromycin Tablets IP, with a strength of 250 milligrams. The manufacturing date is 05/2025, and the expiry date is 04/2027. There are 10 tablets in the pack.",
+   "A_ms": 2704,
+   "A_model": "3.5-flash-lite",
+   "A_status": 200,
+   "B_text": "AZITHROMYCIN. Expiry April 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "AZITHROMYCIN",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "04/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 2362,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  },
+  {
+   "file": "u8_glare.jpg",
+   "A_text": "The medicine is Ibuprofen Tablets IP 200 mg. The expiry date is 12/2027, and the manufacturing date is 01/2026. The batch number is IB8846.",
+   "A_ms": 4891,
+   "A_model": "flash-lite-latest",
+   "A_status": 200,
+   "B_text": "IBUPROFEN. Expiry December 2027. I could see the strength, but not clearly enough to read it.",
+   "B_level": "sure",
+   "B_agree": "5/5",
+   "B_checks": 5,
+   "B_fields": {
+    "name": {
+     "status": "value",
+     "value": "IBUPROFEN",
+     "level": "sure",
+     "agree": 5
+    },
+    "strength": {
+     "status": "unreadable",
+     "value": "",
+     "level": null,
+     "agree": 5
+    },
+    "expiry": {
+     "status": "value",
+     "value": "12/2027",
+     "level": "sure",
+     "agree": 5
+    }
+   },
+   "B_ms": 1958,
+   "B_model": "3.5-flash-lite",
+   "B_status": 200
+  }
+ ],
+ "scout": [
+  {
+   "file": "s1_bottom.jpg",
+   "ms": 1933,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "bottom",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "value",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s1_center.jpg",
+   "ms": 1739,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s1_far.jpg",
+   "ms": 1698,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s1_left.jpg",
+   "ms": 2148,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "left",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s1_right.jpg",
+   "ms": 1691,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "right",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s1_top.jpg",
+   "ms": 1874,
+   "model": "flash-lite-latest",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "top",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s2_bottom.jpg",
+   "ms": 1799,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "bottom",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s2_center.jpg",
+   "ms": 2325,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "value",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s2_far.jpg",
+   "ms": 2234,
+   "model": "flash-lite-latest",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "middle",
+    "distance": "too_far",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s2_left.jpg",
+   "ms": 1821,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "left",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s2_right.jpg",
+   "ms": 1771,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "right",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s2_top.jpg",
+   "ms": 1758,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "top",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s3_bottom.jpg",
+   "ms": 2055,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "bottom",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s3_center.jpg",
+   "ms": 1971,
+   "model": "3.5-flash-lite",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s3_far.jpg",
+   "ms": 2152,
+   "model": "flash-lite-latest",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s3_left.jpg",
+   "ms": 2037,
+   "model": "flash-lite-latest",
+   "S": {
+    "found": true,
+    "object": "medicine packet",
+    "match": "yes",
+    "horizontal": "left",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s3_right.jpg",
+   "ms": 2228,
+   "model": "flash-lite-latest",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "right",
+    "vertical": "middle",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  },
+  {
+   "file": "s3_top.jpg",
+   "ms": 1897,
+   "model": "flash-lite-latest",
+   "S": {
+    "found": true,
+    "object": "medicine strip",
+    "match": "yes",
+    "horizontal": "center",
+    "vertical": "top",
+    "distance": "ok",
+    "parts": [
+     "name",
+     "strength",
+     "expiry",
+     "text"
+    ],
+    "next": "none"
+   }
+  }
+ ]
+}
