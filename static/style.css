@@ -13,6 +13,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:-3px}
 header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--rule)}
 .mark{font-size:26px;font-weight:700}
 .mark small{font-size:17px;font-weight:400;color:var(--sub);margin-left:8px}
+.hbtn{display:flex;gap:8px}
 .lang{font-size:18px;border:2px solid var(--fg);padding:6px 14px;background:#fff;min-width:96px;min-height:44px}
 
 #stage{position:relative;flex:1;min-height:0;background:#e9e9e9;overflow:hidden}
@@ -89,3 +90,52 @@ body.vA .bar{grid-template-columns:repeat(3,1fr)}
 body.guiding #gdebug:not(:empty){display:block}
 body.guiding .card{border-width:3px}
 .seg3{grid-template-columns:1fr 1fr 1fr}
+
+/* Vision levels. 1: some sight (the layout above). 2: low vision, big bright buttons. 3: no sight, no buttons. */
+#levelPick{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:1fr 1fr 1fr;background:#000}
+#levelPick[hidden]{display:none}
+#levelPick button{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:18px;gap:6px;border-bottom:2px solid #000}
+#levelPick b{font-size:30px;line-height:1.2}
+#levelPick span{font-size:19px;opacity:.85}
+#levelPick [data-lv="1"]{background:#fff;color:#111;padding-top:64px}
+#levelPick [data-lv="2"]{background:#fff;color:#000;border-top:4px solid #000;border-bottom:4px solid #000}
+#levelPick [data-lv="2"] b{font-size:36px}
+#levelPick [data-lv="3"]{background:#1f5fae;color:#fff}
+#levelPick [data-lv="3"] b{font-size:36px}
+.lp-q{position:absolute;top:0;left:0;right:0;z-index:1;text-align:center;font-size:22px;font-weight:700;padding:max(14px,env(safe-area-inset-top)) 10px 0;color:#111;pointer-events:none}
+.lp-q span{display:block;font-size:18px;font-weight:400;color:#555}
+#lpStart{position:absolute;inset:0;z-index:2;background:#1f5fae;color:#fff}
+#lpStart[hidden]{display:none}
+#lpStart b{font-size:38px}
+
+/* Level 2 keeps Level 1's black text on white, one step bigger: larger text, taller buttons, thicker borders. */
+body.lv2 .mark{font-size:30px}
+body.lv2 .lang{font-size:21px;border-width:3px;min-height:52px}
+body.lv2 .card{border-width:3px}
+body.lv2 .card.hz{border-width:6px}
+body.lv2 #answer{font-size:36px;line-height:1.22}
+body.lv2 .status,body.lv2 .hint{font-size:20px}
+body.lv2 nav button{min-height:96px;border-right-width:2px}
+body.lv2 nav .t{font-size:25px}
+body.lv2 nav .h{font-size:18px}
+body.lv2 .bar button{font-size:25px;min-height:88px;border-right-width:2px}
+body.lv2 .foot{display:none}
+body.lv2 #chips button{font-size:24px;min-height:100px;border-width:3px}
+
+body.lv3 header,body.lv3 nav,body.lv3 .bar,body.lv3 .foot{display:none}
+body.lv3 #stage{background:#000}
+body.lv3 #tap{touch-action:none}
+body.lv3 .card{background:rgba(0,0,0,.75);color:#fff;border:0;border-left:8px solid #fff}
+body.lv3 .status{color:#ddd}
+body.lv3 .hint{display:none}
+body.lv3 .pip i{background:#fff}
+body.lv3:not(.nosr) #chips{display:none}
+#lv3hint{display:none}
+body.lv3 #lv3hint{display:block;position:absolute;top:0;left:0;right:0;z-index:2;padding:max(10px,env(safe-area-inset-top)) 14px 10px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1.4;pointer-events:none}
+
+/* Help strip: the very bottom of the screen, no words. Press and hold about a second to call the helper. */
+#helpStrip{flex:0 0 auto;height:30px;background:#1f5fae;position:relative;touch-action:none;cursor:pointer}
+#helpStrip::after{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.45)}
+#helpStrip.holding::after{width:100%;transition:width 1.2s linear}
+body.lv2 #helpStrip{height:40px}
+body.lv3 #helpStrip{height:64px;background:#262626;border-top:2px solid #4a4a4a}

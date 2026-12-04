@@ -89,16 +89,126 @@ const SaathiGuide = (() => {
     } catch (e) {}
   }
 
-  /* ---------- haptics (Android Chrome; iPhone browsers do not allow vibration) ---------- */
+  /* ---------- haptics ----------
+     Android Chrome: real vibration patterns. iPhone Safari has no vibration API; on iOS 18+ a hidden
+     "switch" checkbox gives one short tap each time it is toggled, so each pulse of a pattern becomes one tap.
+     The patterns are kept few and very different, so they can be learnt by feel:
+       left        one long buzz            right       two short
+       up          two long                 down        three short
+       closer      fast flutter             back        one very long
+       found       short then long          on target   soft double tap
+       photo taken rising triple            wrong thing two heavy        */
   const HAPTIC = {
-    start: [20],                  // guide started
-    closer: [12],                 // a small tap: getting closer
-    ontarget: [18, 70, 18],       // soft double tap: it is in the right place
-    done: [30, 60, 30, 60, 140],  // photo taken, checking now
-    wrong: [120, 90, 120],        // this is not the thing you asked for
+    start: [20],
+    found: [60, 80, 220],
+    left: [320],
+    right: [90, 90, 90],
+    up: [260, 130, 260],
+    down: [70, 80, 70, 80, 70],
+    closer: [30, 35, 30, 35, 30, 35, 30, 35, 30],
+    back: [650],
+    ontarget: [25, 60, 25],
+    hold: [15],
+    done: [30, 60, 30, 60, 160],
+    wrong: [130, 100, 130],
+    press: [12],
+    call: [220, 110, 220, 110, 220],
   };
-  function buzz(kind) { try { navigator.vibrate && navigator.vibrate(HAPTIC[kind] || 0); } catch (e) {} }
+  const hasNav = typeof navigator !== "undefined";
+  const canVibrate = hasNav && typeof navigator.vibrate === "function";
+  const isIOS = hasNav && (/iP(hone|ad|od)/.test(navigator.userAgent || "") ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+  let iosSwitch = null;
+  function iosTap() {
+    try {
+      if (!iosSwitch) {
+        const l = document.createElement("label"); l.setAttribute("aria-hidden", "true");
+        l.style.cssText = "position:fixed;left:-200px;top:-200px;opacity:0;pointer-events:none";
+        const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1;
+        l.appendChild(i); document.body.appendChild(l); iosSwitch = l;
+      }
+      iosSwitch.click();
+    } catch (e) {}
+  }
+  function pattern(p) {
+    if (!p) return;
+    p = Array.isArray(p) ? p : [p];
+    if (canVibrate) { try { navigator.vibrate(p); } catch (e) {} return; }
+    if (!isIOS) return;
+    let t = 0;
+    for (let k = 0; k < p.length; k += 2) { setTimeout(iosTap, t); t += (p[k] || 0) + (p[k + 1] || 0); }
+  }
+  function buzz(kind) { pattern(HAPTIC[kind]); }
 
-  return { analyze, toGray, tick, chime, buzz, FW, FH, CW, CH, T };
+  /* ---------- steering: where is the thing, and which one move fixes it first ----------
+     r = scout reply. r.box = [ymin, xmin, ymax, xmax] on a 0-1000 grid (Gemini's box format), when the AI gave one.
+     Without a box we fall back to the scout's thirds. Big offsets are fixed first, then "too close",
+     then small offsets, then "too far" (moving closer also enlarges any offset, so centre it first). */
+  function steer(r) {
+    if (!r || !r.found) return { dir: "", big: false, posOk: false, size: null };
+    let cx = 0.5, cy = 0.5, w = 0, h = 0, hasBox = false;
+    const b = r.box;
+    if (Array.isArray(b) && b.length === 4 && b.every(v => typeof v === "number")) {
+      const [y0, x0, y1, x1] = b.map(v => Math.max(0, Math.min(1000, v)) / 1000);
+      w = x1 - x0; h = y1 - y0;
+      if (w > 0.02 && h > 0.02) { hasBox = true; cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; }
+    }
+    if (!hasBox) {
+      cx = r.horizontal === "left" ? 0.2 : r.horizontal === "right" ? 0.8 : 0.5;
+      cy = r.vertical === "top" ? 0.2 : r.vertical === "bottom" ? 0.8 : 0.5;
+    }
+    const dx = cx - 0.5, dy = cy - 0.5, size = hasBox ? Math.max(w, h) : null;
+    const tooClose = r.distance === "too_close" || (hasBox && w > 0.96 && h > 0.96);
+    const tooFar = !tooClose && (r.distance === "too_far" || (hasBox && size < 0.3));
+    let dir = "", big = false;
+    if (Math.abs(dx) > 0.26) { dir = dx < 0 ? "left" : "right"; big = true; }
+    else if (Math.abs(dy) > 0.28) { dir = dy < 0 ? "up" : "down"; big = true; }
+    else if (tooClose) dir = "back";
+    else if (Math.abs(dx) > 0.13) dir = dx < 0 ? "left" : "right";
+    else if (Math.abs(dy) > 0.15) dir = dy < 0 ? "up" : "down";
+    else if (tooFar) { dir = "closer"; big = size !== null && size < 0.18; }
+    return { dir, big, posOk: !dir, dx, dy, size, hasBox };
+  }
+
+  /* ---------- understanding a spoken answer ---------- */
+  const DEV = s => String(s || "").replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d));
+  const LV_WORD = { one: 1, won: 1, "1": 1, ek: 1, "एक": 1, "वन": 1, first: 1,
+                    two: 2, to: 2, too: 2, "2": 2, do: 2, "दो": 2, "टू": 2, second: 2,
+                    three: 3, tree: 3, free: 3, "3": 3, teen: 3, "तीन": 3, "थ्री": 3, third: 3 };
+  const NUM_LATIN = { ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+                      hundred: 100, tees: 30, chalis: 40, pachas: 50, saath: 60, sattar: 70, assi: 80, nabbe: 90, sau: 100 };
+  const NUM_DEV = { "बीस": 20, "तीस": 30, "चालीस": 40, "पचास": 50, "साठ": 60, "सत्तर": 70, "अस्सी": 80, "नब्बे": 90, "सौ": 100,
+                    "थर्टी": 30, "फोर्टी": 40, "फिफ्टी": 50, "सिक्स्टी": 60, "सेवेंटी": 70, "एटी": 80, "एट्टी": 80, "नाइंटी": 90, "हंड्रेड": 100 };
+  // Level from what the person said: "level two", "30 percent", "completely blind", "बिल्कुल नहीं दिखता". 0 = not understood.
+  // Percentages are how much sight is LOST: up to about 50% = level 1, up to about 90% = level 2, more = level 3.
+  function parseLevel(text) {
+    const t = " " + DEV(text).toLowerCase().replace(/[.,!?।"']/g, " ").replace(/\s+/g, " ") + " ";
+    const lv = t.match(/(?:level|lebel|leval|labal|लेवल|स्तर)\s*(one|won|first|two|too|to|second|three|tree|free|third|1|2|3|ek|do|teen|एक|दो|तीन|वन|टू|थ्री)(?=\s)/);
+    if (lv && LV_WORD[lv[1]]) return LV_WORD[lv[1]];
+    let n = null;
+    const dg = t.match(/(\d{1,3})\s*(%|percent|per cent|pratishat|प्रतिशत|परसेंट|पर्सेंट)?/);
+    if (dg) {
+      const v = +dg[1];
+      if (dg[2] || v >= 10) n = v;
+      else if (v >= 1 && v <= 3) return v;
+    }
+    if (n === null) for (const [w, v] of Object.entries(NUM_LATIN)) if (new RegExp("\\b" + w + "\\b").test(t)) { n = v; break; }
+    if (n === null) for (const [w, v] of Object.entries(NUM_DEV)) if (t.includes(w)) { n = v; break; }
+    if (n !== null && n > 0) return n <= 55 ? 1 : n < 95 ? 2 : 3;
+    if (/(low vision|very little|very low|hardly|barely|mostly blind|severe|blurry|blurred|bahut kam|बहुत कम|धुंधला|ज़्यादा नहीं|ज्यादा नहीं)/.test(t)) return 2;
+    if (/(partial|partly|a little|little bit|some sight|slightly|mild|thoda|thora|थोड़ा|थोडा|कुछ कुछ|कुछ-कुछ)/.test(t)) return 1;
+    if (/(complete|completely|fully|totally|total|no sight|cannot see|can't see|cant see|can not see|nothing|zero|bilkul|poora|pura|\bblind\b|बिल्कुल|बिलकुल|पूरा|पूरी तरह|कुछ नहीं|नहीं दिखता|अंधा|अंधी|ब्लाइंड|कंप्लीट)/.test(t)) return 3;
+    return 0;
+  }
+  // A phone number from speech: digits only (with a leading + kept). "" if it does not look like a number.
+  function parsePhone(text) {
+    const t = DEV(text);
+    const plus = /^\s*\+/.test(t) || /\bplus\b/i.test(t);
+    const d = t.replace(/\D/g, "");
+    if (d.length < 10 || d.length > 13) return "";
+    return (plus ? "+" : "") + d;
+  }
+
+  return { analyze, toGray, tick, chime, buzz, pattern, steer, parseLevel, parsePhone, HAPTIC, FW, FH, CW, CH, T };
 })();
 if (typeof module !== "undefined") module.exports = SaathiGuide;

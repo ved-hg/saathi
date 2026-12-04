@@ -10,7 +10,7 @@ const $ = s => document.querySelector(s);
 const S = {
   mode: "scene", lang: "auto", cond: "B", lastLang: "en",
   stream: null, busy: false, listening: false, question: "", pendingQ: null,
-  lastDetail: "", lastSpeak: "", log: [], checks: 5
+  lastDetail: "", lastSpeak: "", lastAnswer: "", log: [], checks: 5, lv: 0
 };
 
 /* ---------- saved settings ---------- */
@@ -22,11 +22,12 @@ const store = {
   const saved = store.get("saathi", {});
   S.lang = saved.lang || "auto"; S.cond = saved.cond || "B"; S.lastLang = saved.lastLang || "en";
   S.checks = [1, 3, 5].includes(saved.checks) ? saved.checks : 5;
+  S.lv = [1, 2, 3].includes(saved.lv) ? saved.lv : 0;   // 0 = not chosen yet: ask on first open
   $("#phone").value = saved.phone || ""; $("#pid").value = saved.pid || ""; $("#task").value = saved.task || "";
   S.log = store.get("saathi_log", []);
 })();
 function persist() {
-  store.set("saathi", { lang: S.lang, cond: S.cond, lastLang: S.lastLang, checks: S.checks, phone: $("#phone").value, pid: $("#pid").value, task: $("#task").value });
+  store.set("saathi", { lang: S.lang, cond: S.cond, lastLang: S.lastLang, checks: S.checks, lv: S.lv, phone: $("#phone").value, pid: $("#pid").value, task: $("#task").value });
 }
 
 /* ---------- camera ---------- */
@@ -82,7 +83,7 @@ function tone(freq, start, dur) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
 }
-const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const vibrate = p => SaathiGuide.pattern(p);   // Android vibration, or single taps on iPhone (iOS 18+)
 // Returns how long the sound lasts (ms) so speech starts after it.
 function cue(kind) {
   try {
@@ -213,7 +214,7 @@ async function ask(question, blob, extra) {
     const b = S.cond === "B";
     const level = b ? (["sure", "probably", "unsure"].includes(res.level) ? res.level : res.confidence === "high" ? "sure" : "unsure") : null;
     const conf = level === "sure" ? "high" : level === "probably" ? "mid" : level ? "low" : null;
-    S.lastDetail = res.detail || "";
+    S.lastDetail = res.detail || ""; S.lastAnswer = res.speak || "";
     let label = !b ? "Answer" : level === "sure" ? T("Sure", "पक्का") : level === "probably" ? T("Probably – not fully sure", "शायद – पूरा पक्का नहीं")
       : T("Not sure – please try again", "पक्का नहीं – फिर से कोशिश कीजिए");
     const m = /^(\d+)\/(\d+)$/.exec(res.agree || "");
@@ -234,21 +235,50 @@ async function ask(question, blob, extra) {
   }
 }
 
-/* ---------- input: tap anywhere, swipe to change mode ---------- */
-let sx = null, sy = null, moved = false;
+/* ---------- input: tap anywhere, swipe to change mode ----------
+   Every level: tap = photo, swipe left/right = mode.
+   Level 3 (no sight, no buttons) adds: double tap = ask by voice, swipe up = guide, swipe down = repeat,
+   press and hold = call family, two-finger tap = change level. */
+let sx = null, sy = null, moved = false, multi = false, held = false, holdT3 = null, lastTap = 0, tapT = null;
+const ptrs = new Set();
 const tapEl = $("#tap");
-tapEl.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; moved = false; });
-tapEl.addEventListener("pointermove", e => { if (sx !== null && Math.hypot(e.clientX - sx, e.clientY - sy) > 30) moved = true; });
-tapEl.addEventListener("pointercancel", () => { sx = null; });
+tapEl.addEventListener("pointerdown", e => {
+  ptrs.add(e.pointerId);
+  if (ptrs.size >= 2) { multi = true; clearTimeout(holdT3); return; }
+  multi = false; held = false; sx = e.clientX; sy = e.clientY; moved = false;
+});
+tapEl.addEventListener("pointermove", e => {
+  if (sx !== null && Math.hypot(e.clientX - sx, e.clientY - sy) > 30) { moved = true; clearTimeout(holdT3); }
+});
+tapEl.addEventListener("pointercancel", e => { ptrs.delete(e.pointerId); clearTimeout(holdT3); sx = null; });
 tapEl.addEventListener("pointerup", e => {
+  ptrs.delete(e.pointerId); clearTimeout(holdT3);
+  if (multi) { if (!ptrs.size) { multi = false; sx = null; if (S.lv === 3) showPicker(false); } return; }
   if (sx === null) return;
+  if (held) { held = false; sx = null; return; }
   const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
   if (moved && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { stepMode(dx < 0 ? 1 : -1); return; }
-  if (!moved) takePhoto(null);
+  if (moved && S.lv === 3 && Math.abs(dy) > 60) { dy < 0 ? swipeUp() : swipeDown(); return; }
+  if (!moved) tapped();
 });
 // Keyboard / screen reader activation (TalkBack, VoiceOver, Enter, Space) arrives as a click with detail 0.
 tapEl.addEventListener("click", e => { if (e.detail === 0) takePhoto(null); });
 tapEl.addEventListener("keydown", e => { if (e.key === "ArrowRight") stepMode(1); if (e.key === "ArrowLeft") stepMode(-1); });
+function tapped() {
+  if (S.lv !== 3) { takePhoto(null); return; }
+  if (S.listening) { stopListening(); return; }
+  const now = performance.now();
+  if (tapT && now - lastTap < 350) { clearTimeout(tapT); tapT = null; askByVoice(); return; }   // double tap
+  lastTap = now;
+  tapT = setTimeout(() => { tapT = null; takePhoto(null); }, 350);
+}
+function askByVoice() { if (S.busy) return; startListening(); }
+function swipeUp() { G.on ? guideStop(true) : guideStart(""); }
+function swipeDown() {
+  vibrate(15);
+  const t = S.lastAnswer || S.lastSpeak;
+  if (t) say(t); else tell("Nothing to repeat yet. Tap the screen to take a photo.", "अभी दोहराने को कुछ नहीं है। फ़ोटो के लिए स्क्रीन छुइए।", "Repeat");
+}
 function takePhoto(q) {
   if (G.on) { guideTap(); return; }
   if (S.busy || S.listening) return;
@@ -261,7 +291,7 @@ const MODE_NAME = { scene: ["What's ahead", "सामने क्या है
 function setMode(m, announce) {
   S.mode = m;
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m ? "true" : "false"));
-  if (announce) { const [en, hi] = MODE_NAME[m]; tell(en, hi, "Mode"); }
+  if (announce) { const [en, hi] = MODE_NAME[m]; vibrate([30, 80, 30, 80, 30].slice(0, MODES.indexOf(m) * 2 + 1)); tell(en, hi, "Mode"); }  // 1, 2 or 3 pulses
 }
 function stepMode(d) { setMode(MODES[(MODES.indexOf(S.mode) + d + 3) % 3], true); }
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode, true)));
@@ -297,10 +327,35 @@ function startListening(msgEn, msgHi) {
     return true;
   } catch (e) { S.listening = false; return false; }
 }
-function stopListening() { if (rec) try { rec.stop(); } catch (e) {} }
+function stopListening() { if (rec) try { rec.stop(); } catch (e) {} if (S.onceRec) try { S.onceRec.stop(); } catch (e) {} }
+// Listen once and return what was said: { text, error }. Used for short answers (level, phone number).
+function listenOnce(timeoutMs) {
+  return new Promise(resolve => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return resolve({ text: "", error: "unsupported" });
+    let text = "", err = "", done = false;
+    const r = new SR();
+    r.lang = (S.lang === "hi" || (S.lang === "auto" && S.lastLang === "hi")) ? "hi-IN" : "en-IN";
+    r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onresult = ev => { text = ""; for (const x of ev.results) text += x[0].transcript; show(text, T("Listening", "सुन रहा हूँ"), null, true); };
+    r.onerror = ev => { err = (ev && ev.error) || "error"; };
+    const fin = () => { if (done) return; done = true; S.listening = false; S.onceRec = null; resolve({ text: text.trim(), error: err }); };
+    r.onend = fin;
+    S.onceRec = r;
+    try { r.start(); S.listening = true; cue("shutter"); } catch (e) { err = "start"; fin(); }
+    setTimeout(() => { try { r.stop(); } catch (e) {} setTimeout(fin, 800); }, timeoutMs || 8000);
+  });
+}
 function finishListening() {
   if (!S.listening) return; S.listening = false; $("#mic").setAttribute("aria-pressed", "false");
   const q = S.question.trim();
+  if (q && /(change (the |my )?level|level (one|two|three|1|2|3)\b|लेवल|स्तर बदल)/i.test(q)) {
+    const lv = SaathiGuide.parseLevel(q); if (G.on) guideStop(false);
+    lv ? applyLevel(lv, true) : showPicker(false); return;
+  }
+  if (q && /(call (my |the )?(helper|family|someone|help|assistant)|help me call|madad bulao|मदद बुलाओ|फ़ोन करो|फोन करो|call karo)/i.test(q)) {
+    if (G.on) guideStop(false); callHelp(); return;
+  }
   if (G.on) { guideHeard(q); return; }
   if (q && S.cond === "B" && GUIDE_INTENT.test(q)) { guideStart(q); return; }
   if (!q) { tell("I did not hear a question. Tap the screen to take a photo.", "सवाल सुनाई नहीं दिया। फ़ोटो लेने के लिए स्क्रीन पर टैप कीजिए।", "Ready"); return; }
@@ -339,21 +394,51 @@ helpBtn.addEventListener("click", e => {
   if (e.detail === 0) { callHelp(); return; }     // screen reader double-tap / keyboard: call straight away
   tell("Press and hold Help to call your family member.", "परिवार वाले को फ़ोन करने के लिए Help को दबाकर रखिए।", "Help");
 });
-function callHelp() {
+async function callHelp() {
+  if (G.on) guideStop(false);
   const n = $("#phone").value.replace(/[^\d+]/g, "");
-  if (!n) { tell("No family number saved yet. Ask your helper to add one.", "अभी कोई परिवार का नंबर नहीं है। अपने सहायक से जुड़वाइए।", "Help"); return; }
-  vibrate([200, 100, 200]);
-  show(T("Calling ", "फ़ोन कर रहे हैं ") + n, "Help"); say(T("Calling your family member", "परिवार वाले को फ़ोन कर रहे हैं"));
-  setTimeout(() => { window.location.href = "tel:" + n; }, 300);
+  if (!n) { await setupHelper(); return; }
+  vibrate(SaathiGuide.HAPTIC.call);
+  show(T("Calling your helper ", "सहायक को फ़ोन कर रहे हैं ") + n, "Help");
+  say(T("Calling your helper.", "आपके सहायक को फ़ोन कर रहे हैं।"));
+  setTimeout(() => { window.location.href = "tel:" + n; }, 900);
 }
+// No number yet: ask for it by voice, read it back digit by digit, and save it.
+async function setupHelper() {
+  const ask = ["No helper number is saved yet. After the beep, please say the phone number.", "अभी कोई सहायक का नंबर नहीं है। बीप के बाद फ़ोन नंबर बोलिए।"];
+  show(T(ask[0], ask[1]), "Help"); await sayP(T(ask[0], ask[1]));
+  const { text } = await listenOnce(10000);
+  const num = SaathiGuide.parsePhone(text);
+  if (!num) { tell("I didn't get a phone number. Press and hold the bottom strip to try again.", "फ़ोन नंबर समझ नहीं आया। फिर से कोशिश करने के लिए नीचे की पट्टी दबाकर रखिए।", "Help"); return; }
+  $("#phone").value = num; persist();
+  const spaced = num.replace(/\d/g, d => d + " ").trim();
+  vibrate(SaathiGuide.HAPTIC.ontarget);
+  tell(`Saved ${spaced}. Press and hold the bottom strip again to call.`, `नंबर ${spaced} सेव हो गया। फ़ोन करने के लिए नीचे की पट्टी फिर से दबाकर रखिए।`, "Help");
+}
+// The strip at the very bottom: press and hold about a second to call the helper. No words on it; the phone ticks
+// while it is held, so a blind user can feel the call coming and let go to cancel.
+const strip = $("#helpStrip");
+let stripT = null, stripTick = null, stripFired = false;
+strip.addEventListener("contextmenu", e => e.preventDefault());
+strip.addEventListener("pointerdown", e => {
+  e.preventDefault(); e.stopPropagation();
+  stripFired = false; strip.classList.add("holding"); vibrate(SaathiGuide.HAPTIC.press);
+  let k = 0;
+  stripTick = setInterval(() => { k++; vibrate(SaathiGuide.HAPTIC.press); try { tone(440 + 110 * k, 0, 0.05); } catch (x) {} }, 300);
+  stripT = setTimeout(() => { clearInterval(stripTick); strip.classList.remove("holding"); stripFired = true; callHelp(); }, 1200);
+});
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => strip.addEventListener(ev, () => {
+  clearTimeout(stripT); clearInterval(stripTick); strip.classList.remove("holding");
+}));
+strip.addEventListener("click", e => { if (e.detail === 0 && !stripFired) callHelp(); });   // screen reader / keyboard
 
 /* ---------- Guide (Version B): find the thing, steer the phone with sound + touch, then read it with the checks ----------
    1. Ask what to find (voice, or big buttons).            4. Bottles / strips: turn or flip it, keep the sides that matter.
    2. On the phone, 5x a second: light, shake, blur, glare. 5. When the parts we need are seen: buzz, then the 5 checks.
    3. AI scout every ~2 s on a small frame: is it there, is it the right thing, where, what is readable.
    Words are soft and rare; the ticks do most of the guiding (faster = closer, left/right ear = which way). */
-const SCOUT_GAP = 1800;          // ms between scout looks (slows down automatically if the server says "too many")
-const GUIDE_INTENT = /(help me (find|read|see)|find my|guide|dhund|dhoond|ढूँढ|ढूंढ|madad karo|मदद करो)/i;
+const SCOUT_GAP = 1200;          // ms between scout looks (slows down automatically if the server says "too many")
+const GUIDE_INTENT = /(help me (find|read|see)|find my|guide|take me to|where is|where's|kahan|kahaan|कहाँ|कहां|dhund|dhoond|ढूँढ|ढूंढ|madad karo|मदद करो)/i;
 const HINGLISH_Q = /\b(kya|hai|kaun|meri|mera|mere|dawai|dawa|dikhao|batao|padho|dhundo|dhoondo|wala|wali|yeh|ye|ki|ka|ko|mujhe)\b/i;
 const KIND = {
   strip:    { en: "your medicine strip", hi: "दवा का पत्ता", mode: "read", need: ["name", "expiry"], turn: "flip", focus: "the medicine name, strength and expiry date", fhi: "दवा का नाम, ताक़त और एक्सपायरी तारीख" },
@@ -379,15 +464,26 @@ const GP = {
            hi: ["माफ़ कीजिए, सुनाई नहीं दिया। स्क्रीन पर चुन लीजिए, या Speak दबाकर बताइए।"] },
   start: { en: ["Okay, let's find {t} together. Hold it in front of you and move the phone slowly. Faster ticks mean we're getting close."],
            hi: ["ठीक है, चलिए साथ में {t} ढूँढते हैं। उसे सामने पकड़िए और फ़ोन धीरे-धीरे घुमाइए। टिक-टिक तेज़ हो, तो हम पास हैं।"] },
+  ask3: { en: ["What would you like me to help you find? Just tell me: my medicine strip, a bottle, a note, a food packet, a sign, or a letter."],
+          hi: ["मैं किस चीज़ को ढूँढने में मदद करूँ? बस बताइए: दवा का पत्ता, बोतल, नोट, खाने का पैकेट, बोर्ड, या चिट्ठी।"] },
+  again3: { en: ["Sorry, I didn't catch that. Please tell me again."], hi: ["माफ़ कीजिए, सुनाई नहीं दिया। फिर से बताइए।"] },
   seen: { en: ["I can see it."], hi: ["दिख गया।"] },
   notfound: { en: ["I can't see it yet. Could you hold it a little higher, in front of the phone?", "Still looking. Try holding it about one hand-length from the phone."],
               hi: ["अभी दिख नहीं रहा। क्या आप उसे फ़ोन के सामने थोड़ा ऊपर पकड़ेंगे?", "अभी ढूँढ रहा हूँ। उसे फ़ोन से लगभग एक हथेली दूर पकड़िए।"] },
-  left: { en: ["Move the phone a little to the left, please.", "A little more to the left."], hi: ["फ़ोन थोड़ा बाएँ ले जाइए।", "बस थोड़ा और बाएँ।"] },
-  right: { en: ["Move the phone a little to the right, please.", "A little more to the right."], hi: ["फ़ोन थोड़ा दाएँ ले जाइए।", "बस थोड़ा और दाएँ।"] },
-  up: { en: ["Tilt the phone up a little, please."], hi: ["फ़ोन थोड़ा ऊपर कीजिए।"] },
-  down: { en: ["Tilt the phone down a little, please."], hi: ["फ़ोन थोड़ा नीचे कीजिए।"] },
-  closer: { en: ["Bring it a little closer to the phone, please.", "Just a little closer."], hi: ["उसे फ़ोन के थोड़ा पास लाइए।", "बस थोड़ा और पास।"] },
-  back: { en: ["A little further away, please. It's too close for me to focus."], hi: ["थोड़ा दूर कीजिए, अभी बहुत पास है।"] },
+  // Directions are short so they arrive while still true. Big = far off; S = small correction.
+  left: { en: ["Move the phone to the left.", "Further left."], hi: ["फ़ोन बाएँ ले जाइए।", "और बाएँ।"] },
+  leftS: { en: ["A little left.", "Just a bit left."], hi: ["थोड़ा बाएँ।", "बस थोड़ा बाएँ।"] },
+  right: { en: ["Move the phone to the right.", "Further right."], hi: ["फ़ोन दाएँ ले जाइए।", "और दाएँ।"] },
+  rightS: { en: ["A little right.", "Just a bit right."], hi: ["थोड़ा दाएँ।", "बस थोड़ा दाएँ।"] },
+  up: { en: ["Move the phone up.", "Further up."], hi: ["फ़ोन ऊपर कीजिए।", "और ऊपर।"] },
+  upS: { en: ["A little up.", "Just a bit up."], hi: ["थोड़ा ऊपर।", "बस थोड़ा ऊपर।"] },
+  down: { en: ["Move the phone down.", "Further down."], hi: ["फ़ोन नीचे कीजिए।", "और नीचे।"] },
+  downS: { en: ["A little down.", "Just a bit down."], hi: ["थोड़ा नीचे।", "बस थोड़ा नीचे।"] },
+  closer: { en: ["Bring it much closer to the phone.", "Closer still."], hi: ["उसे फ़ोन के काफ़ी पास लाइए।", "और पास।"] },
+  closerS: { en: ["A little closer.", "Just a bit closer."], hi: ["थोड़ा पास।", "बस थोड़ा और पास।"] },
+  back: { en: ["Move it back a little. It's too close to focus."], hi: ["थोड़ा दूर कीजिए, अभी बहुत पास है।"] },
+  backS: { en: ["Move it back a little. It's too close to focus."], hi: ["थोड़ा दूर कीजिए, अभी बहुत पास है।"] },
+  ontarget: { en: ["That's it. Hold still."], hi: ["बस, ऐसे ही रोकिए।"] },
   dark: { en: ["It's a bit dark here. Could we try near a light?"], hi: ["यहाँ थोड़ा अँधेरा है। क्या रोशनी के पास चल सकते हैं?"] },
   glare: { en: ["There's a shine on it. Please tilt it slightly away from the light."], hi: ["उस पर चमक है। रोशनी से थोड़ा तिरछा कीजिए।"] },
   steady: { en: ["Lovely, just hold it still for a moment.", "That's good. Hold it there, please."], hi: ["बहुत बढ़िया, बस एक पल स्थिर रखिए।", "ठीक है, बस ऐसे ही पकड़े रहिए।"] },
@@ -405,6 +501,9 @@ const GP = {
                 hi: ["अभी इंटरनेट ठीक से नहीं मिल रहा, इसलिए मैं आवाज़ों से मदद करूँगा, और साफ़ दिखते ही फ़ोटो ले लूँगा।"] },
   got: { en: ["Got it, thank you. Let me check that carefully."], hi: ["मिल गया, धन्यवाद। अब ध्यान से जाँच रहा हूँ।"] },
   stopped: { en: ["Okay, I've stopped. Press Guide whenever you need me."], hi: ["ठीक है, रोक दिया। जब ज़रूरत हो, Guide दबाइए।"] },
+  stopped3: { en: ["Okay, I've stopped. Swipe up whenever you need me."], hi: ["ठीक है, रोक दिया। जब ज़रूरत हो, ऊपर सरकाइए।"] },
+  nocam3: { en: ["I need the camera for this. Please ask someone to allow the camera, then swipe up again."],
+            hi: ["इसके लिए कैमरा चाहिए। किसी से कैमरा की अनुमति दिलवाइए, फिर ऊपर सरकाइए।"] },
   focus: { en: ["Okay, I'll look for the {f}."], hi: ["ठीक है, मैं {f} ढूँढूँगा।"] },
   what: { en: ["It looks like {obj}."], hi: ["यह {obj} लगता है।"] },
   nocam: { en: ["I need the camera for this. Please allow the camera, then press Guide again."],
@@ -436,7 +535,8 @@ function parseTarget(q) {
   return { kind, focus };
 }
 function phrase(key, vars) {
-  const set = GP[key][G.lang] || GP[key].en;
+  const g = S.lv === 3 && GP[key + "3"] ? GP[key + "3"] : GP[key];
+  const set = g[G.lang] || g.en;
   G.variant[key] = (G.variant[key] || 0) + 1;
   let t = set[(G.variant[key] - 1) % set.length];
   for (const [k, v] of Object.entries(vars || {})) t = t.split("{" + k + "}").join(v);
@@ -448,8 +548,11 @@ function withArticle(obj) { return G.lang === "hi" ? obj : (/^[aeiou]/i.test(obj
 // Speak a guidance line: gently, never on top of another, and not the same line again too soon.
 function gsay(key, vars, force, prefix) {
   const now = performance.now();
-  // A different line may follow 1.2 s after the last one ended; the same line waits 6 s.
-  if (!force && (G.talking || now - G.saidAt < 1200 || (key === G.saidKey && now - G.saidAt < 6000))) return Promise.resolve();
+  // The same line waits 6 s before it is repeated (2.5 s for short directions).
+  const dirKey = /^(left|right|up|down|closer|back)S?$/.test(key);
+  // A new instruction is never held back by the previous, different one (the scout already waits for speech to end).
+  const gap = key === G.saidKey ? (dirKey ? 2500 : 6000) : 600;
+  if (!force && (G.talking || now - G.saidAt < gap)) return Promise.resolve();
   G.saidKey = key; G.saidAt = now;
   const text = (prefix ? prefix + " " : "") + phrase(key, vars);
   show(text, G.lang === "hi" ? "गाइड" : "Guide", null, true);
@@ -475,7 +578,7 @@ async function guideStart(fromQuestion) {
     need: [], question: "", have: new Set(), readParts: new Set(), frames: [], seen: [], seenWords: new Set(), last: null, lastAt: 0, local: null, prev: null,
     pan: 0, prevScore: 0, wasOnTarget: false, seenOnce: false, override: false, lostN: 0, wrongN: 0, darkN: 0, okN: 0, noNew: 0,
     fails: 0, scoutDown: false, gap: SCOUT_GAP, scoutN: 0, startedAt: performance.now(), collectAt: 0, saidAt: 0, saidKey: "",
-    talking: false, slowSaid: false, timers: [],
+    talking: false, slowSaid: false, timers: [], askN: 0,
   });
   stopSpeech(); paintGuide(); SaathiGuide.buzz("start");
   if (!cameraAlive()) await startCamera();
@@ -511,7 +614,14 @@ function setTarget(q, kindOverride) {
 function guideHeard(q) {
   const t = (q || "").trim();
   if (G.stage === "target") {
-    if (!t) { gsay("again", null, true); return; }
+    if (!t) {
+      G.askN++;
+      if (S.lv === 3 && G.askN > 2) { guideStop(true); return; }   // no buttons to fall back on: don't loop forever
+      gsay("again", null, true).then(() => {
+        if (S.lv === 3 && G.on && G.stage === "target" && !S.listening) startListening("Listening… tell me what to find.", "सुन रहा हूँ… बताइए क्या ढूँढना है।");
+      });
+      return;
+    }
     setTarget(t); return;
   }
   if (!t) return;
@@ -583,8 +693,10 @@ function localLoop() {
 function scoutScore(r) {
   if (!r) return 0.2;
   if (!r.found) return 0.1;
-  return 0.35 + (r.match !== "no" ? 0.1 : 0) + (r.horizontal === "center" ? 0.2 : 0) + (r.vertical !== "top" && r.vertical !== "bottom" ? 0.1 : 0)
-    + (r.distance === "ok" ? 0.15 : 0) + (r.parts.length ? 0.1 : 0);
+  const st = SaathiGuide.steer(r);
+  const off = Math.min(1, (Math.abs(st.dx || 0) + Math.abs(st.dy || 0)) / 0.6);
+  return 0.35 + (r.match !== "no" ? 0.1 : 0) + 0.3 * (1 - off) + (st.dir === "closer" || st.dir === "back" ? 0 : 0.15)
+    + ((r.parts || []).length ? 0.1 : 0);
 }
 function guideQuality() {
   const lq = G.local ? G.local.q : 0;
@@ -616,9 +728,16 @@ function snap() {
 async function scoutLoop() {
   while (G.on && (G.stage === "search" || G.stage === "collect")) {
     const t0 = performance.now();
+    // A look taken while a hint is still being spoken shows the phone BEFORE the person moved, and the next hint
+    // repeats the old one, so they overshoot. Wait for the hint to end, give them 0.7 s to act, then catch a
+    // steady moment (up to 0.6 s) before taking the picture.
+    for (let w = 0; G.on && (G.talking || S.listening) && w < 8000; w += 100) await sleep(100);
+    const since = performance.now() - G.saidAt; if (since < 700) await sleep(700 - since);
+    for (let k = 0; k < 6 && G.local && G.local.moving; k++) await sleep(100);
+    if (!G.on || G.stage === "checking") return;
     await scoutOnce();
     if (!G.on || G.stage === "checking") return;
-    await sleep(Math.max(250, G.gap - (performance.now() - t0)));
+    await sleep(Math.max(150, G.gap - (performance.now() - t0)));
   }
 }
 async function scoutOnce() {
@@ -657,7 +776,8 @@ function addSeen(text) {
 
 function handleScout(r, hi, L) {
   G.last = r; G.lastAt = performance.now();
-  G.pan = r.horizontal === "left" ? -0.75 : r.horizontal === "right" ? 0.75 : 0;
+  const st = SaathiGuide.steer(r);
+  G.pan = st.dir === "left" || st.dir === "right" ? Math.max(-0.9, Math.min(0.9, (st.dx || 0) * 2.4)) : 0;
   const score = scoutScore(r);
   if (!r.found) {
     if (++G.lostN >= 2) gsay("notfound");
@@ -673,8 +793,8 @@ function handleScout(r, hi, L) {
     G.prevScore = score; return;
   }
   G.wrongN = 0;
-  let prefix = "";
-  if (!G.seenOnce) { G.seenOnce = true; SaathiGuide.chime("found"); prefix = phrase("seen"); }
+  let prefix = "", firstSight = false;
+  if (!G.seenOnce) { G.seenOnce = true; firstSight = true; SaathiGuide.chime("found"); SaathiGuide.buzz("found"); prefix = phrase("seen"); }
 
   // Keep this frame if it shows a part we still need, and the phone was steady when it was taken.
   const steady = !L || (!L.moving && !L.blurry);
@@ -689,19 +809,18 @@ function handleScout(r, hi, L) {
   } else if (newText) G.noNew = 0;
   else if (G.stage === "collect") G.noNew++;
 
-  // Touch: a small tap when getting closer, a soft double tap when it is in the right place.
-  const posOk = r.horizontal === "center" && r.vertical !== "top" && r.vertical !== "bottom" && r.distance === "ok";
-  if (posOk && !G.wasOnTarget) SaathiGuide.buzz("ontarget");
-  else if (score > G.prevScore + 0.08) SaathiGuide.buzz("closer");
+  // Touch on every look: the direction pattern (left = one long, right = two short, up = two long, down = three
+  // short, closer = flutter, back = very long), or a soft double tap when it is in the right place.
+  const posOk = st.posOk;
+  const feel = () => { if (posOk) { if (!G.wasOnTarget) SaathiGuide.buzz("ontarget"); } else if (st.dir) SaathiGuide.buzz(st.dir); };
+  firstSight ? setTimeout(feel, 650) : feel();
   G.wasOnTarget = posOk; G.prevScore = score;
 
   if (G.need.every(p => G.have.has(p))) { guideFinish("ready"); return; }
   if (G.stage === "collect" && (G.noNew >= 5 || performance.now() - G.collectAt > 30000)) { guideFinish("searched"); return; }
 
   if (!posOk) {
-    const dir = r.distance === "too_close" ? "back" : r.horizontal === "left" ? "left" : r.horizontal === "right" ? "right"
-      : r.vertical === "top" ? "up" : r.vertical === "bottom" ? "down" : r.distance === "too_far" ? "closer" : "";
-    if (dir) gsay(dir, null, !!prefix, prefix);
+    gsay(st.big ? st.dir : st.dir + "S", null, !!prefix, prefix);
     return;
   }
   if ((L && L.dark) || r.next === "light") { gsay("dark", null, false, prefix); return; }
@@ -864,5 +983,82 @@ $("#clearLog").addEventListener("click", () => {
 fetch(API_BASE + "/health", { cache: "no-store" }).then(r => r.json()).then(j => {
   if (!j.ok) show("Saathi is not set up yet: the AI key is missing on the server.", "Setup");
 }).catch(() => {});
+/* ---------- vision levels ---------- */
+const LV = {
+  1: ["Level 1. All the buttons are on the screen. To call your helper, press and hold the strip at the bottom of the screen.",
+      "लेवल 1। सारे बटन स्क्रीन पर हैं। सहायक को फ़ोन करने के लिए स्क्रीन के नीचे की पट्टी दबाकर रखिए।"],
+  2: ["Level 2. Bigger text and bigger buttons. To call your helper, press and hold the strip at the bottom of the screen.",
+      "लेवल 2। बड़े अक्षर और बड़े बटन। सहायक को फ़ोन करने के लिए स्क्रीन के नीचे की पट्टी दबाकर रखिए।"],
+  3: ["Level 3. The whole screen is the camera. Tap anywhere to take a photo. Double tap and speak to me, for example: find my medicine. " +
+      "Swipe up and I will guide you to it with sounds and vibration. Swipe left or right to change what I look for, and swipe down to hear the answer again. " +
+      "To call your helper, press and hold the strip at the very bottom of the screen.",
+      "लेवल 3। पूरी स्क्रीन कैमरा है। फ़ोटो के लिए कहीं भी छुइए। दो बार छूकर मुझसे बोलिए, जैसे: मेरी दवा ढूँढो। " +
+      "ऊपर सरकाइए, मैं आवाज़ और कंपन से आपको वहाँ तक ले चलूँगा। क्या देखूँ, यह बदलने के लिए बाएँ या दाएँ सरकाइए, और जवाब दोबारा सुनने के लिए नीचे सरकाइए। " +
+      "सहायक को फ़ोन करने के लिए स्क्रीन के सबसे नीचे की पट्टी दबाकर रखिए।"]
+};
+const LV_ASK = ["How much of your sight have you lost? Please say thirty percent, eighty percent, or completely blind. You can also say level one, two or three.",
+                "आपकी नज़र कितनी कम है? कहिए: तीस प्रतिशत, अस्सी प्रतिशत, या बिल्कुल नहीं दिखता। आप लेवल एक, दो या तीन भी कह सकते हैं।"];
+const LV_RETRY = ["Sorry, I didn't get that. Please say thirty percent, eighty percent, or completely blind.",
+                  "माफ़ कीजिए, समझ नहीं आया। कहिए: तीस प्रतिशत, अस्सी प्रतिशत, या बिल्कुल नहीं दिखता।"];
+const LV_NOMIC = ["I can't use the microphone. Touch the top of the screen for level one, the middle for level two, or the bottom for level three.",
+                  "माइक्रोफ़ोन नहीं चल रहा। लेवल एक के लिए स्क्रीन के ऊपर, लेवल दो के लिए बीच में, और लेवल तीन के लिए नीचे छुइए।"];
+const LV_DEFAULT = ["I will start with level three, where the whole screen is the camera.", "मैं लेवल तीन से शुरू कर रहा हूँ, जिसमें पूरी स्क्रीन कैमरा है।"];
+const LV_CHANGE = [" To change the level later, say change level.", " बाद में लेवल बदलने के लिए कहिए: लेवल बदलो।"];
+function applyLevel(lv, announce, byDefault) {
+  S.lv = lv; persist();
+  document.body.classList.remove("lv1", "lv2", "lv3"); document.body.classList.add("lv" + lv);
+  $("#lvlBtn").textContent = "Level " + lv;
+  document.querySelectorAll("[data-lvset]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.lvset === lv ? "true" : "false"));
+  if (announce) {
+    vibrate([40, 90, 40, 90, 40].slice(0, lv * 2 - 1));
+    const pre = byDefault ? T(LV_DEFAULT[0], LV_DEFAULT[1]) + " " : "";
+    tell(pre + LV[lv][0] + LV_CHANGE[0], pre + LV[lv][1] + LV_CHANGE[1], "Level " + lv);
+  }
+}
+// Ask "how much of your sight have you lost?", listen, and switch straight to that level. Up to three tries;
+// then Level 3, which needs no sight at all. Touching a band still works the whole time.
+let pickRun = 0;
+async function askLevelByVoice() {
+  const run = ++pickRun;
+  const open = () => run === pickRun && !$("#levelPick").hidden;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (!open()) return;
+    const q = attempt === 0 ? LV_ASK : LV_RETRY;
+    show(T(q[0], q[1]), "Level");
+    await sayP(T(q[0], q[1]));
+    if (!open()) return;
+    const { text, error } = await listenOnce(7000);
+    if (!open()) return;
+    if (/not-allowed|service-not-allowed|unsupported|audio-capture/.test(error)) { tell(LV_NOMIC[0], LV_NOMIC[1], "Level"); return; }
+    const lv = SaathiGuide.parseLevel(text);
+    if (lv) { chooseLevel(lv); return; }
+  }
+  if (open()) chooseLevel(3, true);
+}
+function chooseLevel(lv, byDefault) {
+  pickRun++;
+  if (S.onceRec) try { S.onceRec.abort(); } catch (e) {}
+  S.listening = false;
+  $("#levelPick").hidden = true;
+  applyLevel(lv, true, byDefault);
+}
+// fresh = first open: speech only works after a touch, so the first screen is one big "tap anywhere to start".
+function showPicker(fresh) {
+  if (G.on) guideStop(false);
+  if (S.listening) stopListening();
+  stopSpeech();
+  $("#levelPick").hidden = false; $("#lpStart").hidden = !fresh;
+  if (fresh) $("#lpStart").focus(); else askLevelByVoice();
+}
+$("#lpStart").addEventListener("click", () => { $("#lpStart").hidden = true; askLevelByVoice(); });
+document.querySelectorAll("#levelPick [data-lv]").forEach(b => b.addEventListener("click", () => chooseLevel(+b.dataset.lv)));
+$("#lvlBtn").addEventListener("click", () => showPicker(false));
+document.querySelectorAll("[data-lvset]").forEach(b => b.addEventListener("click", () => applyLevel(+b.dataset.lvset, false)));
+if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add("nosr");   // level 3 then keeps the big buttons for the guide
+const urlLv = +(new URLSearchParams(location.search).get("level") || 0);   // a helper can set it up with ?level=3
+if ([1, 2, 3].includes(urlLv)) applyLevel(urlLv, false);
+else if (S.lv) applyLevel(S.lv, false);
+else { document.body.classList.add("lv1"); showPicker(true); }
+
 paintCond();
 })();
