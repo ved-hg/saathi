@@ -86,6 +86,12 @@ touched at any time. Later: say **"change level"** or **"level two"** (Speak but
 Level 3 gestures: **tap** = photo · **double tap** = speak ("find my medicine", "where is my note", "change level",
 "call my helper") · **swipe up** = guide me to it · **swipe left/right** = change mode · **swipe down** = repeat.
 
+### Screen stays on
+
+While Saathi is open the screen does not dim or lock (Screen Wake Lock), so the camera never stops in the middle of
+the Guide. The browser drops the lock whenever Saathi is hidden; it is asked for again when Saathi comes back.
+Phones without the feature just behave as before.
+
 ### Help strip
 
 A thin strip with no words runs along the very bottom of the screen in every level. **Press and hold it for about a
@@ -169,9 +175,51 @@ One AI answer can be confidently wrong, for example a strength or expiry date "r
 - An expired medicine is a warning: *"Careful. This expired in January 2026."*
 - Signs and papers are low stakes: the thresholds are lower and it may say *"I'm not sure what it says. It might be: …"*.
 - If some checks fail (busy model, quota), it answers with the ones that came back, if there are at least 3.
+- Not sure on a medicine, food or money: see *Not sure? Closer, and read again* below.
 - Study settings let you choose 1, 3 or 5 checks. Scene mode ("What's ahead") stays a single fast answer.
 
+### Not sure? Closer, and read again (up to 3 tries)
+
+For a medicine, food packet or money, "not sure" is not the end. Saathi says which part it could not read and guides
+the person closer, straight to that part (no "what should I find?" question), then reads again:
+
+1. *"I couldn't read the expiry date clearly. Let's bring it closer, I'll guide you."* This starts the Guide by itself,
+   also after a plain tap-to-read photo. On a retry the item must fill more of the picture than usual (0.45 of the
+   frame, then 0.6) before a photo is kept, so the small print comes out bigger.
+2. Still not sure: *"Still not clear. Let's try once more, a little closer."*
+3. After 3 photos in all, it says honestly what it could and could not read, does not guess, and adds
+   *"If you need help, hold the bottom strip to call your helper."* Pressing Stop during a retry says the same.
+
+**Two photos agree = sure.** Each try is a different photo, taken seconds apart and from closer, so its mistakes are
+not the same as the first photo's (glare moves, focus changes). The phone sends back what the earlier tries read, and
+the server combines them (`merge_tries` in `app/consensus.py`):
+
+- A value that comes out on top in two different photos (each at least "probably") is **sure**
+  (the label shows *"Sure · checked in 2 photos"*).
+- If an earlier photo was probably/sure of a *different* value, the photos disagree: **not sure**, no guess.
+- A part read in an earlier photo but cut off in the closer one (for example the name, when the retry zooms in on the
+  date) is kept from the earlier photo.
+- Only parts that are unclear, unreadable, or not seen yet (when the item has not been turned all around) start a
+  retry. A "probably" answer is said as "probably", without a retry. Signs, papers and scenes never retry.
+
 **Quota:** every answer in Read/Money is 5 AI requests, and the Guide adds about one request every 2 seconds. The free Gemini tier has per-minute limits. If you see "AI is busy" often, set `CHECKS=3` and/or raise the scout gap (`SCOUT_GAP` at the top of the Guide section in `static/app.js`). The server already moves to the next model when one is busy.
+
+## 3c. Recommended next: helper alerts (not built)
+
+When Saathi is still not sure after 3 tries on a medicine, food or money, it could send the photo to the helper by
+itself and read their reply aloud. We did not build this; it is our main recommendation for future work.
+
+- **How:** a Telegram bot. It is free, can send the photo automatically and can receive the helper's reply. The helper
+  taps "Start" once on a link from Saathi; the user agrees once ("When I'm not sure, should I send the photo to your
+  helper?"). Then: try the fix first → still not sure → photo + what was read is sent (*"It sees Dolo 650; the expiry
+  looks like 03/2027 or 08/2027. Please reply with what you see."*) → *"I've sent it to Rahul. I'll read you his
+  answer."* → his reply is read aloud → no reply in 2 minutes: *"Hold the bottom strip to call him."*
+- **Why not WhatsApp or SMS:** a web page can only open WhatsApp with the message typed in; someone must press Send.
+  Sending by itself needs Meta's business API (verification, approved templates, paid per message). Automatic SMS in
+  India needs DLT registration of the sender and every template.
+- **Limits to keep:** automatic only for medicine, food and money (letters can be private, so ask first); at most once
+  per item; always tell the user when it was sent. The helper's link is kept on the phone, so a server restart does
+  not lose it.
 
 ## 4. Study mode (hidden)
 
@@ -233,7 +281,7 @@ It prints the JSON, total time, and warns if the answer is over 25 words or slow
 
 ```bash
 .venv/bin/pip install pytest
-.venv/bin/python -m pytest -q tests      # the checks: normalising dates/mg/values, sure/probably/not sure, Hindi, expired
+.venv/bin/python -m pytest -q tests      # the checks: dates/mg/values, sure/probably/not sure, Hindi, expired, combining tries
 node tests/guide.test.js                 # the phone checks: dark, blur, glare, shaking, print
 ```
 
@@ -254,8 +302,9 @@ node tests/guide.test.js                 # the phone checks: dark, blur, glare, 
 | `views` | Guide: how many sides are in the photo (1-3, side by side) |
 | `searched` | Guide: `1` if the user turned the item all around |
 | `focus` | Guide: what they want read, e.g. `the expiry date` |
+| `prior` | Retry after "not sure": JSON list (at most 2) of the earlier tries' `fields`, so two photos can be combined |
 
-Returns `{"speak": "...", "detail": "...", "confidence": "high"|"low", "hazard": true|false, "lang": "hi"|"en", "level": "sure"|"probably"|"unsure"|null, "agree": "4/5", "checks": 5, "kind": "medicine", "fields": {...}}`, with headers `X-Model` and `X-Model-Ms`.
+Returns `{"speak": "...", "detail": "...", "confidence": "high"|"low", "hazard": true|false, "lang": "hi"|"en", "level": "sure"|"probably"|"unsure"|null, "agree": "4/5", "checks": 5, "kind": "medicine", "fields": {...}, "recheck": ["expiry"], "photos": 1}` (`recheck` = parts that need a closer look; `photos` = how many photos the answer rests on), with headers `X-Model` and `X-Model-Ms`.
 
 `POST /scout` (multipart form): `photo` (small JPEG, about 512 px), `target` (what the user asked for), `focus`, `kind`, `seen` (text read so far), `n`.
 Returns `{"found", "object", "match": "yes"|"no"|"unsure", "horizontal": "left"|"center"|"right"|"none", "vertical": "top"|"middle"|"bottom"|"none", "distance": "too_far"|"ok"|"too_close"|"none", "parts": ["name","expiry",...], "text", "next": "none"|"rotate"|"flip"|"tilt"|"light"|"steady"|"unfold"}`.
