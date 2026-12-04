@@ -130,8 +130,10 @@ const SaathiGuide = (() => {
   /* ---------- steering: where is the thing, and which one move fixes it first ----------
      r = scout reply. r.box = [ymin, xmin, ymax, xmax] on a 0-1000 grid (Gemini's box format), when the AI gave one.
      Without a box we fall back to the scout's thirds. Big offsets are fixed first, then "too close",
-     then small offsets, then "too far" (moving closer also enlarges any offset, so centre it first). */
-  function steer(r) {
+     then small offsets, then "too far" (moving closer also enlarges any offset, so centre it first).
+     minSize: how big the thing must be in the picture before it counts as close enough (0.3 normally; a retry
+     after a "not sure" answer asks for more, so the small print comes out bigger). */
+  function steer(r, minSize) {
     if (!r || !r.found) return { dir: "", big: false, posOk: false, size: null };
     let cx = 0.5, cy = 0.5, w = 0, h = 0, hasBox = false;
     const b = r.box;
@@ -146,7 +148,7 @@ const SaathiGuide = (() => {
     }
     const dx = cx - 0.5, dy = cy - 0.5, size = hasBox ? Math.max(w, h) : null;
     const tooClose = r.distance === "too_close" || (hasBox && w > 0.96 && h > 0.96);
-    const tooFar = !tooClose && (r.distance === "too_far" || (hasBox && size < 0.3));
+    const tooFar = !tooClose && (r.distance === "too_far" || (hasBox && size < (minSize || 0.3)));
     let dir = "", big = false;
     if (Math.abs(dx) > 0.26) { dir = dx < 0 ? "left" : "right"; big = true; }
     else if (Math.abs(dy) > 0.28) { dir = dy < 0 ? "up" : "down"; big = true; }

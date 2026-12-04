@@ -37,13 +37,26 @@ async function startCamera() {
     S.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     const v = $("#cam"); v.srcObject = S.stream; await v.play().catch(() => {});
     $("#stage").classList.remove("nocam");
+    keepAwake();
   } catch (e) { S.stream = null; $("#stage").classList.add("nocam"); }
+}
+// Keep the screen on while Saathi is open: a screen that dims or locks in the middle of the guide stops the camera.
+// The browser drops the lock whenever the page is hidden, so it is asked for again when Saathi comes back.
+let wakeLock = null;
+async function keepAwake() {
+  if (wakeLock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => { wakeLock = null; });
+  } catch (e) { wakeLock = null; }
 }
 function cameraAlive() { return S.stream && S.stream.getVideoTracks().some(t => t.readyState === "live"); }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" && G.on) guideStop(false);
   if (document.visibilityState === "visible" && !cameraAlive()) startCamera();
+  if (document.visibilityState === "visible") keepAwake();
 });
+document.addEventListener("pointerdown", keepAwake, { passive: true });   // some browsers only grant it after a touch
 startCamera();
 
 function toJpeg(src, w, h) {
@@ -173,6 +186,7 @@ async function callBackend(blob, question, extra) {
   fd.append("last_lang", S.lastLang);
   if (S.cond === "B") fd.append("checks", String(S.checks));
   for (const k of ["views", "searched", "focus"]) if (extra && extra[k] !== undefined) fd.append(k, String(extra[k]));
+  if (extra && extra.retry && S.chain) fd.append("prior", JSON.stringify(S.chain.prior));
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const r = await fetch(API_BASE + "/ask", { method: "POST", body: fd, signal: ctl.signal });
@@ -198,6 +212,7 @@ const ERR = {
 async function ask(question, blob, extra) {
   if (S.busy) return;
   S.busy = true; stopSpeech(); cue("shutter");
+  if (!(extra && extra.retry)) S.chain = null;      // a new question starts a new set of tries
   const img = blob || await grabFrame();
   if (!img) { S.busy = false; S.pendingQ = question || null; $("#file").click(); return; }
   const q = (question || "").trim();
@@ -215,15 +230,40 @@ async function ask(question, blob, extra) {
     const level = b ? (["sure", "probably", "unsure"].includes(res.level) ? res.level : res.confidence === "high" ? "sure" : "unsure") : null;
     const conf = level === "sure" ? "high" : level === "probably" ? "mid" : level ? "low" : null;
     S.lastDetail = res.detail || ""; S.lastAnswer = res.speak || "";
+    const high = b && ["medicine", "food", "money"].includes(res.kind);
+    const tries = S.chain ? S.chain.tries : 1;
+    const parts = Array.isArray(res.recheck) ? res.recheck.filter(p => PART.en[p]) : [];
+    if (high && parts.length && tries < 3 && cameraAlive()) {
+      // Not sure: don't stop at "please try again". Guide them closer for just the unclear part and read again.
+      const lang = res.lang === "hi" ? "hi" : "en";
+      S.chain = S.chain || { tries: 1, prior: [], gkind: (extra && extra.gkind) || GKIND[res.kind] || "other" };
+      S.chain.prior = S.chain.prior.concat([res.fields || {}]).slice(-2);
+      S.chain.tries = tries + 1; S.chain.lastSpeak = res.speak || ""; S.chain.lang = lang;
+      const words = parts.map(p => PART[lang][p]).join(lang === "hi" ? " और " : " and ");
+      const line = (tries === 1 ? RETRY.first[lang] : RETRY.again[lang]).replace("{p}", words);
+      show(line, T("Not sure – let's get closer", "पक्का नहीं – पास से देखते हैं"), "low");
+      logRow(Object.assign(row, { ms, modelMs, model, conf: "low", level, agree: res.agree || "", checks: res.checks || 1,
+        answer: res.speak, detail: "", hazard: !!res.hazard, lang: res.lang || "", error: "", retry: "closer for " + parts.join("+") }));
+      const kind = S.chain.gkind, minSize = tries === 1 ? 0.45 : 0.6;
+      setTimeout(() => sayP(line, 1).then(() => {
+        if (S.chain && !G.on && !S.busy) guideStart("", { kind, parts, lang, minSize });
+      }), cue("low"));
+      return;
+    }
+    const finalUnsure = high && S.chain && level === "unsure";
+    if (finalUnsure) res.speak = (res.speak || "") + " " + RETRY.helper[S.chain.lang || "en"];
+    const photos = +res.photos || 1;
+    S.chain = null;
     let label = !b ? "Answer" : level === "sure" ? T("Sure", "पक्का") : level === "probably" ? T("Probably – not fully sure", "शायद – पूरा पक्का नहीं")
       : T("Not sure – please try again", "पक्का नहीं – फिर से कोशिश कीजिए");
     const m = /^(\d+)\/(\d+)$/.exec(res.agree || "");
-    if (b && m && +m[2] > 1) label += T(` · ${m[1]} of ${m[2]} checks agree`, ` · ${m[2]} में से ${m[1]} जाँच एक जैसी`);
+    if (b && photos > 1) label += T(` · checked in ${photos} photos`, ` · ${photos} फ़ोटो में जाँचा`);
+    else if (b && m && +m[2] > 1) label += T(` · ${m[1]} of ${m[2]} checks agree`, ` · ${m[2]} में से ${m[1]} जाँच एक जैसी`);
     show(res.speak, label, conf, false, b && res.hazard);
     const wait = conf ? cue(conf) : 0;   // Version A: no beeps at all
     setTimeout(() => say(res.speak), wait);
     logRow(Object.assign(row, { ms, modelMs, model, conf: b ? conf : "n/a", level: level || "n/a", agree: res.agree || "", checks: res.checks || 1,
-      answer: res.speak, detail: res.detail || "", hazard: !!res.hazard, lang: res.lang || "", error: "" }));
+      answer: res.speak, detail: res.detail || "", hazard: !!res.hazard, lang: res.lang || "", error: "", photos }));
   } catch (e) {
     const ms = Math.round(performance.now() - t0);
     const [en, hi] = ERR[e.code] || ERR._;
@@ -450,6 +490,16 @@ const KIND = {
   paper:    { en: "the paper", hi: "काग़ज़", mode: "read", need: ["text"], turn: "flip", focus: "the heading and the important details", fhi: "शीर्षक और ज़रूरी बातें" },
   other:    { en: "it", hi: "उसे", mode: "read", need: ["text"], turn: "rotate", focus: "what it is and any important printed text", fhi: "यह क्या है और उस पर ज़रूरी लिखावट" },
 };
+// Not sure about a medicine, food or money: guide closer and read again (3 tries in all), then say so honestly.
+const GKIND = { medicine: "medicine", food: "packet", money: "note" };
+const RETRY = {
+  first: { en: "I couldn't read the {p} clearly. Let's bring it closer, I'll guide you.",
+           hi: "{p} साफ़ नहीं पढ़ पाया। चलिए, इसे थोड़ा पास लाते हैं, मैं बताता रहूँगा।" },
+  again: { en: "Still not clear. Let's try once more, a little closer.",
+           hi: "अब भी साफ़ नहीं है। एक बार और, थोड़ा और पास से कोशिश करते हैं।" },
+  helper: { en: "If you need help, hold the bottom strip to call your helper.",
+            hi: "मदद चाहिए तो नीचे की पट्टी दबाकर रखिए, आपके सहायक को फ़ोन लग जाएगा।" },
+};
 const FOCUS = {
   expiry: { need: ["expiry"], focus: "the expiry date", fhi: "एक्सपायरी तारीख" },
   strength: { need: ["strength"], focus: "the strength (mg)", fhi: "ताक़त (mg)" },
@@ -570,7 +620,7 @@ function paintGuide() {
   $("#tap").setAttribute("aria-label", G.on ? "Tap to read it now" : "Tap anywhere to take a photo and ask Saathi");
 }
 
-async function guideStart(fromQuestion) {
+async function guideStart(fromQuestion, retry) {
   if (G.on) return;
   if (S.cond !== "B") { tell(GP.onlyB.en[0], GP.onlyB.hi[0], "Guide"); return; }
   Object.assign(G, {
@@ -578,12 +628,24 @@ async function guideStart(fromQuestion) {
     need: [], question: "", have: new Set(), readParts: new Set(), frames: [], seen: [], seenWords: new Set(), last: null, lastAt: 0, local: null, prev: null,
     pan: 0, prevScore: 0, wasOnTarget: false, seenOnce: false, override: false, lostN: 0, wrongN: 0, darkN: 0, okN: 0, noNew: 0,
     fails: 0, scoutDown: false, gap: SCOUT_GAP, scoutN: 0, startedAt: performance.now(), collectAt: 0, saidAt: 0, saidKey: "",
-    talking: false, slowSaid: false, timers: [], askN: 0,
+    talking: false, slowSaid: false, timers: [], askN: 0, retry: false, minSize: 0,
   });
   stopSpeech(); paintGuide(); SaathiGuide.buzz("tap");
   if (!cameraAlive()) await startCamera();
   if (!cameraAlive()) { await gsay("nocam", null, true); guideStop(false); return; }
   G.timers.push(setInterval(localLoop, 200));
+  if (retry) {
+    // After a "not sure" answer: no "what should I find?" question. Same item, only the unclear parts, and it must
+    // come closer than usual before a photo is kept (the retry line has already been spoken).
+    const k = KIND[retry.kind] || KIND.other;
+    G.lang = retry.lang === "hi" ? "hi" : "en";
+    Object.assign(G, { retry: true, minSize: retry.minSize || 0.45, target: k[G.lang] || k.en, kind: retry.kind,
+                       need: retry.parts.slice(), focusText: "the " + retry.parts.map(p => PART.en[p] || p).join(" and "),
+                       fhi: retry.parts.map(p => PART.hi[p] || p).join(" और "), stage: "search", startedAt: performance.now() });
+    setMode(k.mode); paintGuide();
+    tickLoop(); scoutLoop();
+    return;
+  }
   if (fromQuestion && parseTarget(fromQuestion).kind !== "other") { setTarget(fromQuestion); return; }
   paintGuide();
   const firstChip = document.querySelector("#chips button"); if (firstChip) firstChip.focus();
@@ -656,6 +718,10 @@ function guideStop(announce) {
   G.on = false; G.stage = "";
   if (S.listening) stopListening();
   paintGuide();
+  if (announce && G.retry && S.chain && S.chain.lastSpeak) {
+    const t = S.chain.lastSpeak + " " + RETRY.helper[S.chain.lang]; S.chain = null;
+    show(t, T("Not sure", "पक्का नहीं"), "low"); say(t); return;
+  }
   if (announce) { G.lang = G.lang || "en"; const t = phrase("stopped"); show(t, "Guide"); say(t); }
 }
 
@@ -693,7 +759,7 @@ function localLoop() {
 function scoutScore(r) {
   if (!r) return 0.2;
   if (!r.found) return 0.1;
-  const st = SaathiGuide.steer(r);
+  const st = SaathiGuide.steer(r, G.minSize);
   const off = Math.min(1, (Math.abs(st.dx || 0) + Math.abs(st.dy || 0)) / 0.6);
   return 0.35 + (r.match !== "no" ? 0.1 : 0) + 0.3 * (1 - off) + (st.dir === "closer" || st.dir === "back" ? 0 : 0.15)
     + ((r.parts || []).length ? 0.1 : 0);
@@ -779,7 +845,7 @@ function addSeen(text) {
 
 function handleScout(r, hi, L) {
   G.last = r; G.lastAt = performance.now();
-  const st = SaathiGuide.steer(r);
+  const st = SaathiGuide.steer(r, G.minSize);
   G.pan = st.dir === "left" || st.dir === "right" ? Math.max(-0.9, Math.min(0.9, (st.dx || 0) * 2.4)) : 0;
   const score = scoutScore(r);
   if (!r.found) {
@@ -804,7 +870,7 @@ function handleScout(r, hi, L) {
   const newParts = r.parts.filter(p => G.need.includes(p) && !G.have.has(p));
   const newText = addSeen(r.text);
   if (steady) r.parts.forEach(p => G.readParts.add(p));
-  if (newParts.length && steady) {
+  if (newParts.length && steady && (!G.retry || st.posOk)) {
     G.frames.push({ blob: hi, parts: newParts });
     if (G.frames.length > 3) G.frames.shift();
     newParts.forEach(p => G.have.add(p));
@@ -868,7 +934,7 @@ async function guideFinish(reason) {
   await gsay("got", null, true);
   const k = KIND[G.kind] || KIND.other;
   const q = G.question || (G.lang === "hi" ? `कृपया ${G.fhi} पढ़कर बताइए।` : `Please read ${G.focusText}.`);
-  const extra = { views: frames.length, searched: reason === "searched" ? 1 : 0, focus: G.focusText,
+  const extra = { views: frames.length, searched: reason === "searched" ? 1 : 0, focus: G.focusText, retry: G.retry, gkind: G.kind,
                   log: { guided: reason, guide_ms: Math.round(performance.now() - G.startedAt), scouts: G.scoutN, views: frames.length } };
   G.on = false; G.stage = ""; paintGuide();
   setMode(k.mode);
@@ -959,7 +1025,7 @@ const COLS = [
   ["n", "n"], ["time", "timestamp"], ["participant", "participant"], ["condition", "version"], ["task", "task"], ["mode", "mode"],
   ["q", "question"], ["ui_lang", "language_setting"], ["lang", "reply_language"], ["answer", "answer"], ["detail", "detail"],
   ["conf", "confidence"], ["level", "level"], ["agree", "checks_agree"], ["checks", "checks"], ["hazard", "hazard"], ["ms", "response_time_ms"], ["modelMs", "model_time_ms"], ["model", "model"], ["guided", "guided"], ["guide_ms", "guide_time_ms"],
-  ["scouts", "scout_looks"], ["views", "sides_sent"], ["error", "error"]
+  ["scouts", "scout_looks"], ["views", "sides_sent"], ["retry", "retry"], ["photos", "photos_combined"], ["error", "error"]
 ];
 function csv() {
   const cell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
