@@ -50,7 +50,7 @@ CHECK_WAIT = float(os.getenv("CHECK_WAIT", "7"))                     # after thi
 SCOUT_MODELS = [m.strip() for m in os.getenv("SCOUT_MODEL", ",".join(GEMINI_MODELS)).split(",") if m.strip()]
 SCOUT_THINKING = os.getenv("SCOUT_THINKING", "minimal").strip().lower()
 SCOUT_TIMEOUT = float(os.getenv("SCOUT_TIMEOUT", "6"))
-SCOUT_PER_MIN = int(os.getenv("SCOUT_LIMIT_PER_MIN", "45"))
+SCOUT_PER_MIN = int(os.getenv("SCOUT_LIMIT_PER_MIN", "60"))
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
@@ -370,14 +370,15 @@ def mock_scout(target: str, n: int, kind: str) -> dict:
     obj = "500 rupee note" if money else "medicine bottle" if kind == "bottle" else "medicine strip"
     steps = [
         {"found": False, "object": "nothing clear", "match": "unsure", "horizontal": "none", "vertical": "none",
-         "distance": "none", "parts": [], "text": "", "next": "none"},
+         "distance": "none", "parts": [], "text": "", "next": "none", "box": []},
         {"found": True, "object": obj, "match": "yes", "horizontal": "left", "vertical": "middle",
-         "distance": "too_far", "parts": [], "text": "", "next": "none"},
+         "distance": "too_far", "parts": [], "text": "", "next": "none", "box": [420, 60, 560, 230]},
         {"found": True, "object": obj, "match": "yes", "horizontal": "center", "vertical": "middle", "distance": "ok",
          "parts": ["value"] if money else ["name", "strength"], "text": "500" if money else "Paracetamol 500 mg",
-         "next": "none" if money else "rotate"},
+         "next": "none" if money else "rotate", "box": [250, 220, 760, 790]},
         {"found": True, "object": obj, "match": "yes", "horizontal": "center", "vertical": "middle", "distance": "ok",
-         "parts": ["value"] if money else ["expiry"], "text": "500" if money else "EXP 03/2027", "next": "none"},
+         "parts": ["value"] if money else ["expiry"], "text": "500" if money else "EXP 03/2027", "next": "none",
+         "box": [250, 220, 760, 790]},
     ]
     return steps[min(max(n, 0), len(steps) - 1)]
 

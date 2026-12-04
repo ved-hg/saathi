@@ -253,6 +253,8 @@ def build_scout_prompt(target: str, focus: str, seen: str = "") -> str:
         '"match": "yes" if the object is the kind of thing they want, "no" if it is clearly something else, else "unsure".\n'
         '"horizontal": where the object\'s centre is: "left" (left third of the frame), "center", "right" (right third), or "none".\n'
         '"vertical": "top" (top third), "middle", "bottom", or "none".\n'
+        '"box": the box around that object (or its printed label) as [ymin, xmin, ymax, xmax] on a 0-1000 scale, '
+        'where [0, 0] is the top-left of the frame; [] if not found.\n'
         '"distance": "too_far" if the object is small in the frame or its print is too small to read; "too_close" if it is '
         'cut off on two or more sides or too close to be sharp; "ok" otherwise; "none" if not found.\n'
         '"parts": which of "name", "strength", "expiry", "value", "text" are clearly readable in THIS frame ([] if none).\n'
@@ -272,6 +274,7 @@ SCOUT_SCHEMA = {
         "match": {"type": "STRING", "enum": ["yes", "no", "unsure"]},
         "horizontal": {"type": "STRING", "enum": ["left", "center", "right", "none"]},
         "vertical": {"type": "STRING", "enum": ["top", "middle", "bottom", "none"]},
+        "box": {"type": "ARRAY", "items": {"type": "INTEGER"}},
         "distance": {"type": "STRING", "enum": ["too_far", "ok", "too_close", "none"]},
         "parts": {"type": "ARRAY", "items": {"type": "STRING", "enum": list(CHECK_FIELDS)}},
         "text": {"type": "STRING"},
@@ -279,6 +282,17 @@ SCOUT_SCHEMA = {
     },
     "required": ["found", "object", "match", "horizontal", "vertical", "distance", "parts", "text", "next"],
 }
+
+
+def _clean_box(b) -> list:
+    """[ymin, xmin, ymax, xmax] on 0-1000, or [] if it is missing or makes no sense."""
+    try:
+        v = [max(0, min(1000, int(round(float(x))))) for x in b]
+    except (TypeError, ValueError):
+        return []
+    if len(v) != 4 or v[2] - v[0] < 10 or v[3] - v[1] < 10:
+        return []
+    return v
 
 
 def clean_scout(raw: dict | None) -> dict:
@@ -301,6 +315,7 @@ def clean_scout(raw: dict | None) -> dict:
         "parts": [p for p in dict.fromkeys(str(p).lower() for p in parts) if p in CHECK_FIELDS],
         "text": " ".join(str(raw.get("text") or "").split()[:16])[:120],
         "next": pick("next", SCOUT_NEXT, "none"),
+        "box": _clean_box(raw.get("box")) if found else [],
     }
     if not found:
         out.update(match="unsure", parts=[], text="")
