@@ -195,6 +195,60 @@ def _field(field: str, readings: list[dict], high: bool) -> dict:
     return out
 
 
+def merge_tries(fields: dict, prior: list | None) -> int:
+    """Earlier tries of the same item: other photos, taken seconds before and from further away. Changes `fields`
+    in place and returns how many photos the answer now rests on.
+
+    * A value that comes out on top in two different photos (each at least "probably") is sure.
+    * If an earlier photo was sure or probably of a DIFFERENT value, the two photos disagree: not sure.
+    * A part that was read (sure / probably) in an earlier photo but not this time is kept from that photo.
+      This matters because a retry goes closer for the unclear part, and the closer photo may cut off the name."""
+    olds_by_field: dict[str, list[tuple[str, str]]] = {}
+    for p in (prior or [])[-2:]:
+        if not isinstance(p, dict):
+            continue
+        for name, o in p.items():
+            if name in NORM and isinstance(o, dict) and o.get("level") in ("sure", "probably"):
+                v = clean(o.get("value"))
+                if v and NORM[name](v):
+                    olds_by_field.setdefault(name, []).append((v, o["level"]))
+    used = False
+    for name, f in fields.items():
+        olds = olds_by_field.get(name)
+        if not olds:
+            continue
+        if f["status"] == "value" and f["level"] in ("sure", "probably"):
+            match = [o for o in olds if same(name, NORM[name](o[0]), f["norm"])]
+            clash = [o for o in olds if not same(name, NORM[name](o[0]), f["norm"])]
+            if clash and not match:
+                f.update(level="unsure", clash=True)
+                f["variants"] = f["variants"] + [(o[0], NORM[name](o[0]), 1) for o in clash[:1]]
+                used = True
+            elif match and f["level"] == "probably":
+                f.update(level="sure", photos=2)
+                used = True
+            elif match:
+                used = True
+        else:
+            best = max(olds, key=lambda o: ORDER[o[1]])
+            f.update(status="value", value=best[0], norm=NORM[name](best[0]), level=best[1], carried=True)
+            used = True
+    return 2 if used else 1
+
+
+def recheck_parts(kind: str, fields: dict, searched: bool) -> list[str]:
+    """For medicine, food and money: the key parts that deserve another, closer look (a not-sure value, or a part
+    the readings saw but could not read, or one not seen yet when the person has not turned the item around)."""
+    if kind not in HIGH_STAKES:
+        return []
+    out = []
+    for name, f in fields.items():
+        if (f["status"] == "value" and f["level"] == "unsure") or f["status"] == "unreadable" or \
+           (f["status"] == "missing" and not searched):
+            out.append(name)
+    return out
+
+
 def _majority(values: list[str], default: str) -> str:
     vals = [v for v in values if v]
     return Counter(vals).most_common(1)[0][0] if vals else default
@@ -375,7 +429,7 @@ def _say_text(f: dict, agreeing_speak: str, lang: str) -> list[str]:
 
 # ---------------------------------------------------------------- main entry
 def decide(readings: list[dict | None], lang: str = "en", mode: str = "read",
-           searched: bool = False, today: _dt.date | None = None) -> dict:
+           searched: bool = False, today: _dt.date | None = None, prior: list | None = None) -> dict:
     """Combine N independent readings into one honest answer."""
     today = today or _dt.date.today()
     lang = "hi" if lang == "hi" else "en"
@@ -385,12 +439,13 @@ def decide(readings: list[dict | None], lang: str = "en", mode: str = "read",
         return {"speak": "माफ़ कीजिए, फ़ोटो समझ नहीं आई। कृपया फिर से कोशिश कीजिए।" if lang == "hi"
                 else "Sorry, I couldn't understand the photo. Please try again.",
                 "detail": "", "hazard": False, "level": "unsure", "confidence": "low", "agree": "0/0",
-                "checks": 0, "kind": "other", "fields": {}}
+                "checks": 0, "kind": "other", "fields": {}, "recheck": [], "photos": 1}
 
     kind = _majority([str(r.get("kind", "")).lower() for r in rs if str(r.get("kind", "")).lower() in KINDS],
                      "money" if mode == "note" else "other")
     high = kind in HIGH_STAKES
     fields = {f: _field(f, rs, high) for f in KEY_FIELDS[kind]}
+    photos = merge_tries(fields, prior) if prior else 1
     valued = [f for f in fields.values() if f["status"] == "value"]
     level = min((f["level"] for f in valued), key=ORDER.get) if valued else "unsure"
     reason = _majority([str(r.get("reason", "")).lower() for r in rs
@@ -426,7 +481,8 @@ def decide(readings: list[dict | None], lang: str = "en", mode: str = "read",
     if (level != "sure" or gaps) and reason and not searched and not hazard:
         sentences.append(TIP[lang].get(reason, ""))
 
-    worst = min(valued, key=lambda f: (ORDER[f["level"]], f["agree"])) if valued else None
+    own = [f for f in valued if not f.get("carried")] or valued     # a part kept from an earlier photo has no count here
+    worst = min(own, key=lambda f: (ORDER[f["level"]], f["agree"])) if valued else None
     return {
         "speak": " ".join(s for s in sentences if s).strip(),
         "detail": detail,
@@ -438,4 +494,6 @@ def decide(readings: list[dict | None], lang: str = "en", mode: str = "read",
         "kind": kind,
         "fields": {k: {"status": f["status"], "value": f["value"], "level": f["level"], "agree": f["agree"]}
                    for k, f in fields.items()},
+        "recheck": recheck_parts(kind, fields, searched),
+        "photos": photos,
     }

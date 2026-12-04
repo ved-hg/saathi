@@ -404,6 +404,7 @@ async def ask(
     views: int = Form(1),         # guided mode: the photo may show up to 3 sides of the item side by side
     searched: int = Form(0),      # guided mode: 1 = the user turned the item all around
     focus: str = Form(""),        # guided mode: what they want read, e.g. "the expiry date"
+    prior: str = Form(""),        # a retry after "not sure": JSON list of the earlier tries' fields (other photos)
 ):
     if _rate_limited(_client_ip(request)):
         return JSONResponse({"error": "rate_limited", "message": "Too many requests, wait a moment."}, status_code=429)
@@ -466,18 +467,29 @@ async def ask(
 
     ms = round((time.perf_counter() - t0) * 1000)
     if use_checks:
-        result = decide(readings, reply_lang, mode=mode, searched=bool(searched))
+        result = decide(readings, reply_lang, mode=mode, searched=bool(searched), prior=_parse_prior(prior))
         answer = clean_answer({"speak": result["speak"], "detail": result["detail"], "confidence": result["confidence"],
                                "hazard": result["hazard"]}, version, reply_lang)
-        answer.update({k: result[k] for k in ("level", "agree", "checks", "kind", "fields")})
+        answer.update({k: result[k] for k in ("level", "agree", "checks", "kind", "fields", "recheck", "photos")})
     else:
         answer = clean_answer(raw, version, reply_lang)
         answer.update(level=("sure" if answer["confidence"] == "high" else "unsure") if version == "B" else None,
-                      agree="", checks=1, kind="", fields={})
+                      agree="", checks=1, kind="", fields={}, recheck=[], photos=1)
     log.info("ask mode=%s ver=%s lang=%s level=%s agree=%s hazard=%s model=%s %dms img=%dKB views=%d",
              mode, version, answer["lang"], answer["level"], answer["agree"], answer["hazard"], model, ms,
              len(jpeg) // 1024, views)
     return JSONResponse(answer, headers={"X-Model": model, "X-Model-Ms": str(ms), "Cache-Control": "no-store"})
+
+
+def _parse_prior(raw: str) -> list:
+    """The phone sends back what earlier tries read (at most 2). Anything odd is ignored."""
+    if not raw or len(raw) > 4000:
+        return []
+    try:
+        val = json.loads(raw)
+    except ValueError:
+        return []
+    return [p for p in val if isinstance(p, dict)][-2:] if isinstance(val, list) else []
 
 
 @app.post("/scout")
