@@ -29,7 +29,8 @@ let fail = 0;
 function expect(name, cond, a) {
   if (!cond) fail++;
   const f = k => typeof a[k] === "number" ? a[k].toFixed(2) : a[k];
-  console.log(`${cond ? "PASS" : "FAIL"}  ${name.padEnd(26)} q=${f("q")} edge=${f("edge")} sharp=${f("sharp")} glare=${f("glare")} motion=${f("motion")} mean=${f("mean")}`);
+  const stats = a && typeof a.q === "number" ? ` q=${f("q")} edge=${f("edge")} sharp=${f("sharp")} glare=${f("glare")} motion=${f("motion")} mean=${f("mean")}` : "";
+  console.log(`${cond ? "PASS" : "FAIL"}  ${name.padEnd(26)}${stats}${!cond && !stats ? "  " + JSON.stringify(a) : ""}`);
 }
 
 let [f, c] = frame({});
@@ -63,5 +64,25 @@ expect("dimmer label still sharp", !a.blurry && !a.dark, a);
 [f, c] = frame({ blur: 3 }); const b = G.analyze(f, f, c);
 expect("blur lowers quality", b.q < good, b);
 
+
+// ---- spoken level, phone number and steering (pure functions) ----
+{
+  const lvCases = [["thirty percent", 1], ["I am 30% blind", 1], ["level one", 1], ["I can see a little", 1], ["partially blind", 1],
+    ["eighty percent", 2], ["level two", 2], ["low vision", 2], ["अस्सी प्रतिशत", 2], ["लेवल दो", 2],
+    ["completely blind", 3], ["100 percent", 3], ["level three", 3], ["I cannot see anything", 3], ["बिल्कुल नहीं दिखता", 3],
+    ["hello", 0], ["I do not know", 0]];
+  let bad = lvCases.filter(([t, e]) => G.parseLevel(t) !== e);
+  expect(`parseLevel ${lvCases.length - bad.length}/${lvCases.length}`, bad.length === 0, bad);
+  expect("parsePhone", G.parsePhone("98765 43210") === "9876543210" && G.parsePhone("plus 91 98765 43210") === "+919876543210" && G.parsePhone("123") === "", "");
+  const st = r => G.steer(Object.assign({ found: true, distance: "ok", horizontal: "center", vertical: "middle" }, r));
+  expect("steer: far left -> left (big)", st({ box: [300, 50, 700, 250] }).dir === "left" && st({ box: [300, 50, 700, 250] }).big, "");
+  expect("steer: slightly right -> right (small)", st({ box: [300, 520, 700, 840] }).dir === "right" && !st({ box: [300, 520, 700, 840] }).big, "");
+  expect("steer: top -> up", st({ box: [20, 300, 300, 700] }).dir === "up", "");
+  expect("steer: tiny centred -> closer", st({ box: [450, 450, 550, 550] }).dir === "closer", "");
+  expect("steer: fills frame -> back", st({ box: [0, 0, 1000, 1000] }).dir === "back", "");
+  expect("steer: centred, good size -> on target", st({ box: [250, 250, 750, 750] }).posOk, "");
+  expect("steer: no box falls back to thirds", st({ horizontal: "right" }).dir === "right", "");
+  expect("steer: not found", !G.steer({ found: false }).posOk && G.steer({ found: false }).dir === "", "");
+}
 console.log(fail ? `${fail} failed` : "all passed");
 process.exit(fail ? 1 : 0);
