@@ -87,10 +87,10 @@ const vibrate = p => SaathiGuide.pattern(p);   // Android vibration, or single t
 // Returns how long the sound lasts (ms) so speech starts after it.
 function cue(kind) {
   try {
-    if (kind === "high") { tone(784, 0, 0.3); vibrate(80); return 380; }                        // 1 beep: sure
-    if (kind === "mid") { tone(587, 0, 0.13); tone(587, 0.22, 0.13); vibrate([60, 90, 60]); return 480; } // 2 beeps: probably
-    if (kind === "low") { tone(330, 0, 0.6); vibrate([400]); return 680; }                     // 1 low long tone: not sure
-    if (kind === "shutter") { tone(1200, 0, 0.05); vibrate(30); return 60; }                   // photo taken
+    if (kind === "high") { tone(784, 0, 0.3); return 380; }                        // 1 beep: sure
+    if (kind === "mid") { tone(587, 0, 0.13); tone(587, 0.22, 0.13); return 480; } // 2 beeps: probably
+    if (kind === "low") { tone(330, 0, 0.6); return 680; }                     // 1 low long tone: not sure
+    if (kind === "shutter") { tone(1200, 0, 0.05); SaathiGuide.buzz("tap"); return 60; }                   // photo taken
   } catch (e) {}
   return 0;
 }
@@ -275,7 +275,7 @@ function tapped() {
 function askByVoice() { if (S.busy) return; startListening(); }
 function swipeUp() { G.on ? guideStop(true) : guideStart(""); }
 function swipeDown() {
-  vibrate(15);
+  SaathiGuide.buzz("tap");
   const t = S.lastAnswer || S.lastSpeak;
   if (t) say(t); else tell("Nothing to repeat yet. Tap the screen to take a photo.", "अभी दोहराने को कुछ नहीं है। फ़ोटो के लिए स्क्रीन छुइए।", "Repeat");
 }
@@ -291,7 +291,7 @@ const MODE_NAME = { scene: ["What's ahead", "सामने क्या है
 function setMode(m, announce) {
   S.mode = m;
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m ? "true" : "false"));
-  if (announce) { const [en, hi] = MODE_NAME[m]; vibrate([30, 80, 30, 80, 30].slice(0, MODES.indexOf(m) * 2 + 1)); tell(en, hi, "Mode"); }  // 1, 2 or 3 pulses
+  if (announce) { const [en, hi] = MODE_NAME[m]; SaathiGuide.buzz("tap"); tell(en, hi, "Mode"); }
 }
 function stepMode(d) { setMode(MODES[(MODES.indexOf(S.mode) + d + 3) % 3], true); }
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode, true)));
@@ -398,7 +398,7 @@ async function callHelp() {
   if (G.on) guideStop(false);
   const n = $("#phone").value.replace(/[^\d+]/g, "");
   if (!n) { await setupHelper(); return; }
-  vibrate(SaathiGuide.HAPTIC.call);
+  SaathiGuide.buzz("there");
   show(T("Calling your helper ", "सहायक को फ़ोन कर रहे हैं ") + n, "Help");
   say(T("Calling your helper.", "आपके सहायक को फ़ोन कर रहे हैं।"));
   setTimeout(() => { window.location.href = "tel:" + n; }, 900);
@@ -412,7 +412,7 @@ async function setupHelper() {
   if (!num) { tell("I didn't get a phone number. Press and hold the bottom strip to try again.", "फ़ोन नंबर समझ नहीं आया। फिर से कोशिश करने के लिए नीचे की पट्टी दबाकर रखिए।", "Help"); return; }
   $("#phone").value = num; persist();
   const spaced = num.replace(/\d/g, d => d + " ").trim();
-  vibrate(SaathiGuide.HAPTIC.ontarget);
+  SaathiGuide.buzz("tap");
   tell(`Saved ${spaced}. Press and hold the bottom strip again to call.`, `नंबर ${spaced} सेव हो गया। फ़ोन करने के लिए नीचे की पट्टी फिर से दबाकर रखिए।`, "Help");
 }
 // The strip at the very bottom: press and hold about a second to call the helper. No words on it; the phone ticks
@@ -422,9 +422,9 @@ let stripT = null, stripTick = null, stripFired = false;
 strip.addEventListener("contextmenu", e => e.preventDefault());
 strip.addEventListener("pointerdown", e => {
   e.preventDefault(); e.stopPropagation();
-  stripFired = false; strip.classList.add("holding"); vibrate(SaathiGuide.HAPTIC.press);
+  stripFired = false; strip.classList.add("holding"); SaathiGuide.buzz("tap");
   let k = 0;
-  stripTick = setInterval(() => { k++; vibrate(SaathiGuide.HAPTIC.press); try { tone(440 + 110 * k, 0, 0.05); } catch (x) {} }, 300);
+  stripTick = setInterval(() => { k++; SaathiGuide.pulse(k / 4); try { tone(440 + 110 * k, 0, 0.05); } catch (x) {} }, 300);
   stripT = setTimeout(() => { clearInterval(stripTick); strip.classList.remove("holding"); stripFired = true; callHelp(); }, 1200);
 });
 ["pointerup", "pointerleave", "pointercancel"].forEach(ev => strip.addEventListener(ev, () => {
@@ -462,8 +462,8 @@ const GP = {
          hi: ["मैं किस चीज़ को ढूँढने में मदद करूँ? आप कह सकते हैं: दवा का पत्ता, बोतल, नोट, या बोर्ड। या स्क्रीन पर चुन लीजिए।"] },
   again: { en: ["Sorry, I didn't catch that. Please choose on the screen, or press Speak and tell me."],
            hi: ["माफ़ कीजिए, सुनाई नहीं दिया। स्क्रीन पर चुन लीजिए, या Speak दबाकर बताइए।"] },
-  start: { en: ["Okay, let's find {t} together. Hold it in front of you and move the phone slowly. Faster ticks mean we're getting close."],
-           hi: ["ठीक है, चलिए साथ में {t} ढूँढते हैं। उसे सामने पकड़िए और फ़ोन धीरे-धीरे घुमाइए। टिक-टिक तेज़ हो, तो हम पास हैं।"] },
+  start: { en: ["Okay, let's find {t} together. Hold it in front of you and move the phone slowly. I'll say which way. The buzzing gets faster as you get closer, and one long buzz means hold still."],
+           hi: ["ठीक है, चलिए साथ में {t} ढूँढते हैं। उसे सामने पकड़िए और फ़ोन धीरे-धीरे घुमाइए। मैं बताऊँगा किधर जाना है। पास आने पर कंपन तेज़ होगा, और एक लंबा कंपन मतलब रुक जाइए।"] },
   ask3: { en: ["What would you like me to help you find? Just tell me: my medicine strip, a bottle, a note, a food packet, a sign, or a letter."],
           hi: ["मैं किस चीज़ को ढूँढने में मदद करूँ? बस बताइए: दवा का पत्ता, बोतल, नोट, खाने का पैकेट, बोर्ड, या चिट्ठी।"] },
   again3: { en: ["Sorry, I didn't catch that. Please tell me again."], hi: ["माफ़ कीजिए, सुनाई नहीं दिया। फिर से बताइए।"] },
@@ -580,7 +580,7 @@ async function guideStart(fromQuestion) {
     fails: 0, scoutDown: false, gap: SCOUT_GAP, scoutN: 0, startedAt: performance.now(), collectAt: 0, saidAt: 0, saidKey: "",
     talking: false, slowSaid: false, timers: [], askN: 0,
   });
-  stopSpeech(); paintGuide(); SaathiGuide.buzz("start");
+  stopSpeech(); paintGuide(); SaathiGuide.buzz("tap");
   if (!cameraAlive()) await startCamera();
   if (!cameraAlive()) { await gsay("nocam", null, true); guideStop(false); return; }
   G.timers.push(setInterval(localLoop, 200));
@@ -709,6 +709,9 @@ function tickLoop() {
   const q = guideQuality();
   const talking = G.talking || ("speechSynthesis" in window && speechSynthesis.speaking);
   if (!talking && !S.listening && G.stage !== "target") SaathiGuide.tick(q, G.pan);
+  // Pulses only while the thing is in view and not yet in place; they keep going while a hint is spoken.
+  const fresh = G.last && G.last.found && G.last.match !== "no" && performance.now() - G.lastAt < 4000;
+  if (fresh && !G.wasOnTarget && !S.listening && G.stage !== "target") SaathiGuide.pulse((scoutScore(G.last) - 0.45) / 0.55);
   G.tickT = setTimeout(tickLoop, Math.round(1000 - 760 * q));
 }
 
@@ -787,14 +790,14 @@ function handleScout(r, hi, L) {
   const k = KIND[G.kind] || KIND.other;
   if (r.match === "no" && !G.override) {
     if (++G.wrongN === 1 || G.wrongN % 4 === 0) {
-      SaathiGuide.buzz("wrong"); SaathiGuide.chime("wrong");
+      SaathiGuide.chime("wrong");
       gsay("wrong", { obj: withArticle(r.object), t: k[G.lang] || k.en }, true);
     }
     G.prevScore = score; return;
   }
   G.wrongN = 0;
-  let prefix = "", firstSight = false;
-  if (!G.seenOnce) { G.seenOnce = true; firstSight = true; SaathiGuide.chime("found"); SaathiGuide.buzz("found"); prefix = phrase("seen"); }
+  let prefix = "";
+  if (!G.seenOnce) { G.seenOnce = true; SaathiGuide.chime("found"); prefix = phrase("seen"); }
 
   // Keep this frame if it shows a part we still need, and the phone was steady when it was taken.
   const steady = !L || (!L.moving && !L.blurry);
@@ -809,11 +812,10 @@ function handleScout(r, hi, L) {
   } else if (newText) G.noNew = 0;
   else if (G.stage === "collect") G.noNew++;
 
-  // Touch on every look: the direction pattern (left = one long, right = two short, up = two long, down = three
-  // short, closer = flutter, back = very long), or a soft double tap when it is in the right place.
+  // Touch: the pulses in tickLoop get faster and stronger as it gets closer; arriving in the right spot gives one
+  // long, strong buzz (and then quiet, so the phone does not shake while the photo is taken).
   const posOk = st.posOk;
-  const feel = () => { if (posOk) { if (!G.wasOnTarget) SaathiGuide.buzz("ontarget"); } else if (st.dir) SaathiGuide.buzz(st.dir); };
-  firstSight ? setTimeout(feel, 650) : feel();
+  if (posOk && !G.wasOnTarget) SaathiGuide.buzz("there");
   G.wasOnTarget = posOk; G.prevScore = score;
 
   if (G.need.every(p => G.have.has(p))) { guideFinish("ready"); return; }
@@ -855,7 +857,7 @@ async function guideFinish(reason) {
   G.stage = "checking";
   stopGuideLoops();
   if (S.listening) stopListening();
-  SaathiGuide.buzz("done"); SaathiGuide.chime("done");
+  SaathiGuide.chime("done");
   let frames = G.frames.map(f => f.blob);
   if (!frames.length || reason === "manual" || reason === "local") {
     const now = await snap();
@@ -1010,7 +1012,7 @@ function applyLevel(lv, announce, byDefault) {
   $("#lvlBtn").textContent = "Level " + lv;
   document.querySelectorAll("[data-lvset]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.lvset === lv ? "true" : "false"));
   if (announce) {
-    vibrate([40, 90, 40, 90, 40].slice(0, lv * 2 - 1));
+    SaathiGuide.buzz("tap");
     const pre = byDefault ? T(LV_DEFAULT[0], LV_DEFAULT[1]) + " " : "";
     tell(pre + LV[lv][0] + LV_CHANGE[0], pre + LV[lv][1] + LV_CHANGE[1], "Level " + lv);
   }

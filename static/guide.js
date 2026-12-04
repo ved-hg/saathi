@@ -89,30 +89,15 @@ const SaathiGuide = (() => {
     } catch (e) {}
   }
 
-  /* ---------- haptics ----------
-     Android Chrome: real vibration patterns. iPhone Safari has no vibration API; on iOS 18+ a hidden
-     "switch" checkbox gives one short tap each time it is toggled, so each pulse of a pattern becomes one tap.
-     The patterns are kept few and very different, so they can be learnt by feel:
-       left        one long buzz            right       two short
-       up          two long                 down        three short
-       closer      fast flutter             back        one very long
-       found       short then long          on target   soft double tap
-       photo taken rising triple            wrong thing two heavy        */
+  /* ---------- haptics: only three feelings, nothing to memorise ----------
+       tap    a tiny tick: "I felt your touch" (photo, mode, holding the help strip)
+       pulse  while guiding: short pulses that get FASTER and STRONGER as the thing gets closer to the right spot
+              (the voice says which way; the pulses say "warmer")
+       there  one long, strong buzz: you are there, hold still. Then quiet, so the buzz does not shake the photo.
+     Android Chrome vibrates; iPhone browsers have no vibration API, so on iOS 18+ each pulse becomes one light tap. */
   const HAPTIC = {
-    start: [20],
-    found: [60, 80, 220],
-    left: [320],
-    right: [90, 90, 90],
-    up: [260, 130, 260],
-    down: [70, 80, 70, 80, 70],
-    closer: [30, 35, 30, 35, 30, 35, 30, 35, 30],
-    back: [650],
-    ontarget: [25, 60, 25],
-    hold: [15],
-    done: [30, 60, 30, 60, 160],
-    wrong: [130, 100, 130],
-    press: [12],
-    call: [220, 110, 220, 110, 220],
+    tap: [30],
+    there: [380],
   };
   const hasNav = typeof navigator !== "undefined";
   const canVibrate = hasNav && typeof navigator.vibrate === "function";
@@ -139,6 +124,8 @@ const SaathiGuide = (() => {
     for (let k = 0; k < p.length; k += 2) { setTimeout(iosTap, t); t += (p[k] || 0) + (p[k + 1] || 0); }
   }
   function buzz(kind) { pattern(HAPTIC[kind]); }
+  // closeness 0..1 -> a pulse from 15 ms (far) to 55 ms (nearly there); the caller sets how often (faster when closer).
+  function pulse(closeness) { const c = Math.max(0, Math.min(1, closeness || 0)); pattern([Math.round(15 + 40 * c)]); }
 
   /* ---------- steering: where is the thing, and which one move fixes it first ----------
      r = scout reply. r.box = [ymin, xmin, ymax, xmax] on a 0-1000 grid (Gemini's box format), when the AI gave one.
@@ -209,6 +196,6 @@ const SaathiGuide = (() => {
     return (plus ? "+" : "") + d;
   }
 
-  return { analyze, toGray, tick, chime, buzz, pattern, steer, parseLevel, parsePhone, HAPTIC, FW, FH, CW, CH, T };
+  return { analyze, toGray, tick, chime, buzz, pulse, pattern, steer, parseLevel, parsePhone, HAPTIC, FW, FH, CW, CH, T };
 })();
 if (typeof module !== "undefined") module.exports = SaathiGuide;
