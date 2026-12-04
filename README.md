@@ -100,23 +100,17 @@ If no number is saved yet, Saathi asks for it by voice, reads it back digit by d
   (big offsets first, then too close, small offsets, then too far) and says it in a few words: "Move the phone to the
   left." / "A little left." / "A little closer." The next look is only taken after the hint has been spoken and the person
   has had 0.7 s to act, so hints are never stale.
-* Each look also plays a vibration pattern you can learn by feel:
+* Vibration has only **three feelings**, so there is nothing to memorise. The voice says which way to move; the
+  vibration only says "warmer" and "you're there":
 
-| Pattern | Means |
+| Feeling | Means |
 |---|---|
-| one long buzz | move left |
-| two short | move right |
-| two long | move up |
-| three short | move down |
-| fast flutter | bring it closer |
-| one very long | move it back |
-| short then long | found it |
-| soft double tap | in the right place, hold still |
-| rising triple | photo taken |
-| two heavy | that is not the thing you asked for |
+| Pulses that get **faster and stronger** | You are getting closer to the right spot (like a parking sensor) |
+| One **long, strong buzz** | You are there. Hold still. (Then it goes quiet so the phone does not shake the photo.) |
+| A tiny **tick** | Your tap or press was felt (photo button, mode change, holding the help strip) |
 
-Android Chrome plays the full patterns. iPhone browsers have no vibration API; on iOS 18+ Saathi falls back to one light
-tap per pulse.
+Android Chrome vibrates. iPhone browsers have no vibration API; on iOS 18+ Saathi falls back to one light tap per
+pulse. Whether an answer is sure, probably right or unsure is told by the beeps and the words, not by vibration.
 
 ## 3a. The Guide (live help to point the camera)
 
@@ -136,10 +130,10 @@ A blind user cannot see whether the label is in the photo, so Saathi helps them 
 | Soft ticks, slow | Looking, nothing good yet |
 | Ticks get faster and higher | Getting closer to a good photo |
 | Ticks in the **left** or **right** ear (earphones) | Move the phone that way |
-| Small tap (vibration) | Getting closer |
-| Soft double tap | It is in the right place |
-| Two falling notes + long double buzz | That is not the thing you asked for (*"This looks like a water bottle, not your bottle. If it is the right one, just tap the screen and I'll read it."*) |
-| Rising chime + long buzz | Photo taken, checking now |
+| Pulses getting faster and stronger | Getting closer to the right spot |
+| One long, strong buzz | You are there, hold still |
+| Two falling notes | That is not the thing you asked for (*"This looks like a water bottle, not your bottle. If it is the right one, just tap the screen and I'll read it."*) |
+| Rising chime | Photo taken, checking now |
 
 Words are short, polite and rare: a different line at most every ~1.2 s after the last one ended, the same line at most every 6 s, and never while you are speaking.
 Examples: *"Move the phone a little to the left, please."* · *"There's a shine on it. Please tilt it slightly away from the light."* · *"Lovely, just hold it still for a moment."* · *"I can read the name and strength. Now please turn it slowly so I can find the expiry date."*
