@@ -114,3 +114,65 @@ def test_empty_and_broken_readings():
     assert decide([None, None], "en")["checks"] == 0
     r = decide([med(), None, med(), med()], "en", today=TODAY)
     assert r["checks"] == 3 and r["level"] == "sure"
+
+
+# ---------------------------------------------------------------- tries: not sure -> closer photo -> combine
+def test_not_sure_asks_for_a_closer_look_at_the_unclear_part():
+    rs = [med(expiry="03/2027"), med(expiry="08/2027"), med(expiry="03/2027"), med(expiry="09/2027"), med(expiry="")]
+    r = decide(rs, "en", today=TODAY)
+    assert r["fields"]["expiry"]["level"] == "unsure" and r["level"] == "unsure"
+    assert r["recheck"] == ["expiry"] and r["photos"] == 1
+
+
+def test_missing_part_is_rechecked_only_if_not_searched():
+    rs = [med(expiry="") for _ in range(5)]
+    assert decide(rs, "en", today=TODAY)["recheck"] == ["expiry"]
+    assert decide(rs, "en", today=TODAY, searched=True)["recheck"] == []
+
+
+def test_sure_answer_needs_no_recheck_and_signs_never_do():
+    assert decide([med() for _ in range(5)], "en", today=TODAY)["recheck"] == []
+    sign = {"kind": "sign", "text": "", "unclear": ["text"], "speak": ""}
+    assert decide([dict(sign) for _ in range(5)], "en", today=TODAY)["recheck"] == []
+
+
+def test_two_photos_agree_makes_probably_sure():
+    first = {"name": {"value": "Paracetamol", "level": "sure"}, "strength": {"value": "500 mg", "level": "sure"},
+             "expiry": {"value": "MAR 2027", "level": "probably"}}
+    rs = [med(), med(), med(), med(expiry="08/2027"), med(expiry="")]       # 3 of 5: probably 03/2027
+    alone = decide(rs, "en", today=TODAY)
+    assert alone["fields"]["expiry"]["level"] == "probably"
+    both = decide(rs, "en", today=TODAY, prior=[first])
+    assert both["fields"]["expiry"]["level"] == "sure" and both["level"] == "sure" and both["photos"] == 2
+    assert both["speak"] == "Paracetamol 500 mg. Expiry March 2027." and both["recheck"] == []
+
+
+def test_two_photos_disagree_is_not_sure():
+    first = {"expiry": {"value": "08/2027", "level": "probably"}}
+    rs = [med(), med(), med(), med(expiry="08/2027"), med(expiry="")]       # probably 03/2027 now
+    r = decide(rs, "en", today=TODAY, prior=[first])
+    assert r["fields"]["expiry"]["level"] == "unsure" and r["level"] == "unsure"
+    assert "won't guess" in r["speak"] and "August 2027" in r["speak"] and r["recheck"] == ["expiry"]
+
+
+def test_a_weak_earlier_photo_does_not_count():
+    first = {"expiry": {"value": "03/2027", "level": "unsure"}}
+    rs = [med(), med(), med(), med(expiry="08/2027"), med(expiry="")]
+    assert decide(rs, "en", today=TODAY, prior=[first])["fields"]["expiry"]["level"] == "probably"
+
+
+def test_part_read_earlier_is_kept_when_the_closer_photo_cuts_it_off():
+    first = {"name": {"value": "Dolo", "level": "sure"}, "strength": {"value": "650 mg", "level": "sure"},
+             "expiry": {"value": "", "level": None}}
+    close = [med(name="", strength="", expiry="03/2027") for _ in range(5)]   # close-up of the date only
+    r = decide(close, "en", today=TODAY, prior=[first])
+    assert r["level"] == "sure" and r["recheck"] == [] and r["photos"] == 2
+    assert r["speak"] == "Dolo 650 mg. Expiry March 2027."
+    assert r["agree"] == "5/5"                     # the count comes from this photo's own readings
+
+
+def test_broken_prior_is_ignored():
+    rs = [med() for _ in range(5)]
+    for bad in ([None], ["x"], [{"expiry": "03/2027"}], [{"expiry": {"value": "", "level": "sure"}}]):
+        r = decide(rs, "en", today=TODAY, prior=bad)
+        assert r["level"] == "sure" and r["photos"] == 1
