@@ -61,6 +61,63 @@ Free Render servers sleep after 15 minutes idle; the first open then takes about
 | **Guide** (Version B) | Press **Guide** (or say "help me find my medicine"). Say or pick what to find. Follow the ticks. Tap any time to read straight away. Press **Stop** to stop |
 | Sounds (Version B) | 1 beep = sure. 2 beeps = probably. 1 low long tone = not sure, with a retake tip |
 
+### Vision levels (chosen by voice)
+
+On first open the whole screen says "Tap anywhere to start" (phones only allow speech after a touch). Saathi then asks
+**"How much of your sight have you lost?"** and listens. The answer picks the level straight away, no buttons needed:
+
+| Say (English / Hindi) | Level |
+|---|---|
+| "thirty percent", "level one", "I can see a little" / "तीस प्रतिशत", "लेवल एक", "थोड़ा दिखता है" | 1 · about 30% |
+| "eighty percent", "level two", "low vision" / "अस्सी प्रतिशत", "लेवल दो", "बहुत कम दिखता है" | 2 · about 80% |
+| "completely blind", "hundred percent", "level three" / "बिल्कुल नहीं दिखता", "सौ प्रतिशत" | 3 · completely blind |
+
+Percentages are how much sight is lost (up to ~50% = Level 1, up to ~90% = Level 2, more = Level 3). If the answer is not
+understood three times, Saathi starts Level 3 (it needs no sight). The three bands (top / middle / bottom) can also be
+touched at any time. Later: say **"change level"** or **"level two"** (Speak button, or double tap in Level 3), tap the
+**Level** button, two-finger tap in Level 3, or open `?level=3`.
+
+| Level | Screen |
+|---|---|
+| 1 · about 30% | black text on white, every button at normal size |
+| 2 · about 80% | the same black-on-white screen, one step bigger: 36 px answers, buttons about 88–96 px tall |
+| 3 · completely blind | **no buttons**: the whole screen is the camera; tap anywhere for a photo |
+
+Level 3 gestures: **tap** = photo · **double tap** = speak ("find my medicine", "where is my note", "change level",
+"call my helper") · **swipe up** = guide me to it · **swipe left/right** = change mode · **swipe down** = repeat.
+
+### Help strip
+
+A thin strip with no words runs along the very bottom of the screen in every level. **Press and hold it for about a
+second** to call the saved helper: the phone ticks while it is held (let go to cancel) and buzzes when the call starts.
+If no number is saved yet, Saathi asks for it by voice, reads it back digit by digit and saves it.
+
+### Guiding to the object: sound, vibration and short words
+
+* On the phone, 5 times a second: light, shake, blur, glare. Soft ticks speed up as the photo gets better and come from
+  the ear on the side to move to.
+* Every ~2 s the AI scout returns the object's box; Saathi turns the offset into **one move at a time**
+  (big offsets first, then too close, small offsets, then too far) and says it in a few words: "Move the phone to the
+  left." / "A little left." / "A little closer." The next look is only taken after the hint has been spoken and the person
+  has had 0.7 s to act, so hints are never stale.
+* Each look also plays a vibration pattern you can learn by feel:
+
+| Pattern | Means |
+|---|---|
+| one long buzz | move left |
+| two short | move right |
+| two long | move up |
+| three short | move down |
+| fast flutter | bring it closer |
+| one very long | move it back |
+| short then long | found it |
+| soft double tap | in the right place, hold still |
+| rising triple | photo taken |
+| two heavy | that is not the thing you asked for |
+
+Android Chrome plays the full patterns. iPhone browsers have no vibration API; on iOS 18+ Saathi falls back to one light
+tap per pulse.
+
 ## 3a. The Guide (live help to point the camera)
 
 A blind user cannot see whether the label is in the photo, so Saathi helps them get there **before** it reads anything.
