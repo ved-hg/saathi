@@ -92,6 +92,18 @@ While Saathi is open the screen does not dim or lock (Screen Wake Lock), so the 
 the Guide. The browser drops the lock whenever Saathi is hidden; it is asked for again when Saathi comes back.
 Phones without the feature just behave as before.
 
+### The phone's light
+
+- **Too dark:** before a tap-to-read photo, and during the Guide after 1.6 s of darkness, Saathi switches the phone's
+  light on and says so once: *"It's dark, so I've turned on the phone's light."*
+- **The light makes a shine** (on a shiny strip or bottle): it goes off again and Saathi asks for a tilt:
+  *"The light is making a shine, so I've turned it off. Please tilt it a little."* It is not switched on again by
+  itself in that Guide; if it is still dark, Saathi asks the person to move near a light.
+- **By voice:** "light on" / "light off" (also "torch", "flash", "batti jalao", "लाइट बंद करो"). If the person switches
+  it off, Saathi does not switch it on again by itself.
+- Off whenever Saathi is hidden. Phones whose browser cannot control the light (most iPhones) hear
+  *"It's a bit dark here. Could we try near a light?"* instead, as before.
+
 ### Help strip
 
 A thin strip with no words runs along the very bottom of the screen in every level. **Press and hold it for about a
