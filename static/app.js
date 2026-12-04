@@ -38,10 +38,52 @@ async function startCamera() {
     const v = $("#cam"); v.srcObject = S.stream; await v.play().catch(() => {});
     $("#stage").classList.remove("nocam");
     keepAwake();
+    S.torch = false;
+    try { const c = S.stream.getVideoTracks()[0].getCapabilities(); S.torchOk = !!(c && c.torch); } catch (e) { S.torchOk = false; }
   } catch (e) { S.stream = null; $("#stage").classList.add("nocam"); }
 }
 // Keep the screen on while Saathi is open: a screen that dims or locks in the middle of the guide stops the camera.
 // The browser drops the lock whenever the page is hidden, so it is asked for again when Saathi comes back.
+// The phone's light (torch). Only where the browser allows it (Android Chrome does); elsewhere Saathi asks the person
+// to move somewhere brighter instead. Never on while Saathi is hidden.
+async function setTorch(on) {
+  if (!S.torchOk || !cameraAlive()) return false;
+  try {
+    await S.stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !!on }] });
+    S.torch = !!on; return true;
+  } catch (e) { S.torchOk = false; S.torch = false; return false; }
+}
+const LIGHT = {
+  on: ["It's dark, so I've turned on the phone's light.", "अँधेरा है, इसलिए मैंने फ़ोन की लाइट जला दी है।"],
+  voiceOn: ["Light on.", "लाइट जला दी।"],
+  voiceOff: ["Light off.", "लाइट बंद कर दी।"],
+  none: ["This phone doesn't let me turn on the light. Please move to a brighter spot.",
+         "यह फ़ोन मुझे लाइट जलाने नहीं देता। कृपया रोशनी वाली जगह पर चलिए।"],
+};
+// "light on" / "torch off" / "batti jalao" / "लाइट बंद करो": short commands only, so a question about a light bill is not one.
+function lightIntent(q) {
+  const t = (q || "").toLowerCase().trim();
+  if (!t || t.split(/\s+/).length > 6 || !/(light|torch|flash|batti|बत्ती|लाइट|टॉर्च|फ्लैश)/.test(t)) return "";
+  if (/(\boff\b|band|bujha|बंद|बुझा)/.test(t)) return "off";
+  if (/(\bon\b|jala|chalu|chaalu|जला|चालू)/.test(t)) return "on";
+  return "";
+}
+async function lightByVoice(on) {
+  if (!on) { await setTorch(false); S.torchUserOff = true; tell(...LIGHT.voiceOff, "Light"); return; }
+  S.torchUserOff = false;
+  if (await setTorch(true)) tell(...LIGHT.voiceOn, "Light"); else tell(...LIGHT.none, "Light");
+}
+// Before a tap-to-read photo: if the picture is too dark and the light can be switched on, switch it on first.
+async function lightIfDark() {
+  const v = $("#cam");
+  if (!S.torchOk || S.torch || S.torchUserOff || !cameraAlive() || !v.videoWidth) return;
+  const { FW, FH } = SaathiGuide;
+  if (!SaathiGuide.isDark(grey(v, 0, 0, v.videoWidth, v.videoHeight, FW, FH, "f"))) return;
+  if (!(await setTorch(true))) return;
+  if (!S.lightSaid) { S.lightSaid = true; say(T(...LIGHT.on)); }
+  await sleep(700);                       // let the camera adjust to the light before the photo
+}
+
 let wakeLock = null;
 async function keepAwake() {
   if (wakeLock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
@@ -53,6 +95,7 @@ async function keepAwake() {
 function cameraAlive() { return S.stream && S.stream.getVideoTracks().some(t => t.readyState === "live"); }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" && G.on) guideStop(false);
+  if (document.visibilityState !== "visible" && S.torch) setTorch(false);
   if (document.visibilityState === "visible" && !cameraAlive()) startCamera();
   if (document.visibilityState === "visible") keepAwake();
 });
@@ -213,6 +256,7 @@ async function ask(question, blob, extra) {
   if (S.busy) return;
   S.busy = true; stopSpeech(); cue("shutter");
   if (!(extra && extra.retry)) S.chain = null;      // a new question starts a new set of tries
+  if (!blob) await lightIfDark();
   const img = blob || await grabFrame();
   if (!img) { S.busy = false; S.pendingQ = question || null; $("#file").click(); return; }
   const q = (question || "").trim();
@@ -396,6 +440,8 @@ function finishListening() {
   if (q && /(call (my |the )?(helper|family|someone|help|assistant)|help me call|madad bulao|मदद बुलाओ|फ़ोन करो|फोन करो|call karo)/i.test(q)) {
     if (G.on) guideStop(false); callHelp(); return;
   }
+  const lightCmd = lightIntent(q);
+  if (lightCmd) { lightByVoice(lightCmd === "on"); return; }
   if (G.on) { guideHeard(q); return; }
   if (q && S.cond === "B" && GUIDE_INTENT.test(q)) { guideStart(q); return; }
   if (!q) { tell("I did not hear a question. Tap the screen to take a photo.", "सवाल सुनाई नहीं दिया। फ़ोटो लेने के लिए स्क्रीन पर टैप कीजिए।", "Ready"); return; }
@@ -535,6 +581,9 @@ const GP = {
   backS: { en: ["Move it back a little. It's too close to focus."], hi: ["थोड़ा दूर कीजिए, अभी बहुत पास है।"] },
   ontarget: { en: ["That's it. Hold still."], hi: ["बस, ऐसे ही रोकिए।"] },
   dark: { en: ["It's a bit dark here. Could we try near a light?"], hi: ["यहाँ थोड़ा अँधेरा है। क्या रोशनी के पास चल सकते हैं?"] },
+  lightOn: { en: ["It's dark, so I've turned on the phone's light."], hi: ["अँधेरा है, इसलिए मैंने फ़ोन की लाइट जला दी है।"] },
+  lightGlare: { en: ["The light is making a shine, so I've turned it off. Please tilt it a little."],
+                hi: ["लाइट से चमक आ रही है, इसलिए मैंने उसे बंद कर दिया। इसे थोड़ा तिरछा कीजिए।"] },
   glare: { en: ["There's a shine on it. Please tilt it slightly away from the light."], hi: ["उस पर चमक है। रोशनी से थोड़ा तिरछा कीजिए।"] },
   steady: { en: ["Lovely, just hold it still for a moment.", "That's good. Hold it there, please."], hi: ["बहुत बढ़िया, बस एक पल स्थिर रखिए।", "ठीक है, बस ऐसे ही पकड़े रहिए।"] },
   unfold: { en: ["It looks folded. Could you open it out flat?"], hi: ["यह मुड़ा हुआ लगता है। क्या इसे सीधा खोल देंगे?"] },
@@ -628,7 +677,7 @@ async function guideStart(fromQuestion, retry) {
     need: [], question: "", have: new Set(), readParts: new Set(), frames: [], seen: [], seenWords: new Set(), last: null, lastAt: 0, local: null, prev: null,
     pan: 0, prevScore: 0, wasOnTarget: false, seenOnce: false, override: false, lostN: 0, wrongN: 0, darkN: 0, okN: 0, noNew: 0,
     fails: 0, scoutDown: false, gap: SCOUT_GAP, scoutN: 0, startedAt: performance.now(), collectAt: 0, saidAt: 0, saidKey: "",
-    talking: false, slowSaid: false, timers: [], askN: 0, retry: false, minSize: 0,
+    talking: false, slowSaid: false, timers: [], askN: 0, retry: false, minSize: 0, lightAuto: false, lightGlare: false, glareN: 0,
   });
   stopSpeech(); paintGuide(); SaathiGuide.buzz("tap");
   if (!cameraAlive()) await startCamera();
@@ -712,6 +761,18 @@ function stopGuideLoops() {
   (G.timers || []).forEach(clearInterval); G.timers = [];
   clearTimeout(G.tickT);
 }
+// Too dark during the Guide: switch the light on if we can (not if the person switched it off, or it made a shine),
+// otherwise ask them to move somewhere brighter.
+function darkHelp(prefix) {
+  if (S.torchOk && !S.torch && !S.torchUserOff && !G.lightGlare) {
+    setTorch(true).then(ok => {
+      if (!G.on) return;
+      if (ok) { G.lightAuto = true; G.darkN = 0; gsay("lightOn", null, true, prefix); } else gsay("dark", null, false, prefix);
+    });
+    return;
+  }
+  gsay("dark", null, false, prefix);
+}
 function guideStop(announce) {
   if (!G.on) return;
   stopGuideLoops();
@@ -742,7 +803,11 @@ function localLoop() {
   const a = SaathiGuide.analyze(full, G.prev, crop);
   G.prev = full; G.local = a;
   if (G.stage === "target") return;
-  if (a.dark) { if (++G.darkN === 8) gsay("dark"); } else G.darkN = 0;
+  if (a.dark) { if (++G.darkN % 40 === 8) darkHelp(); } else G.darkN = 0;   // after 1.6 s of dark, then every 8 s
+  // Our own light can make a shine on a shiny strip or bottle: then it goes off again, once, and we ask for a tilt.
+  if (G.lightAuto && S.torch && a.glary && !a.dark) {
+    if (++G.glareN === 5) { G.lightAuto = false; G.lightGlare = true; setTorch(false); gsay("lightGlare", null, true); }
+  } else G.glareN = 0;
   // No AI scout (no internet / quota): take the photo on the phone's own checks.
   if (G.scoutDown && G.stage === "search") {
     if (a.text && !a.blurry && !a.moving && !a.glary && !a.dark) { if (++G.okN >= 6) guideFinish("local"); }
@@ -891,7 +956,7 @@ function handleScout(r, hi, L) {
     gsay(st.big ? st.dir : st.dir + "S", null, !!prefix, prefix);
     return;
   }
-  if ((L && L.dark) || r.next === "light") { gsay("dark", null, false, prefix); return; }
+  if ((L && L.dark) || r.next === "light") { darkHelp(prefix); return; }
   if (r.next === "tilt" || (L && L.glary)) { gsay("glare", null, false, prefix); return; }
   if (r.next === "unfold") { gsay("unfold", null, false, prefix); return; }
   if (r.next === "steady" || (L && (L.moving || L.blurry))) { gsay("steady", null, false, prefix); return; }

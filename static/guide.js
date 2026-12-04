@@ -29,6 +29,13 @@ const SaathiGuide = (() => {
     return g;
   }
 
+  // Is this small grey frame too dark to read? (Used before a tap-to-read photo, to switch the light on.)
+  function isDark(full) {
+    let sum = 0;
+    for (let i = 0; i < full.length; i++) sum += full[i];
+    return full.length > 0 && sum / full.length < T.DARK;
+  }
+
   // full: FWxFH grey, prev: previous full frame (or null), crop: CWxCH grey of the centre.
   function analyze(full, prev, crop) {
     let sum = 0;
@@ -198,6 +205,6 @@ const SaathiGuide = (() => {
     return (plus ? "+" : "") + d;
   }
 
-  return { analyze, toGray, tick, chime, buzz, pulse, pattern, steer, parseLevel, parsePhone, HAPTIC, FW, FH, CW, CH, T };
+  return { analyze, isDark, toGray, tick, chime, buzz, pulse, pattern, steer, parseLevel, parsePhone, HAPTIC, FW, FH, CW, CH, T };
 })();
 if (typeof module !== "undefined") module.exports = SaathiGuide;
