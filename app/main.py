@@ -22,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import alerts
 from .consensus import decide
 from .prompts import (MODES, build_prompt, clean_answer, default_question, detect_lang, RESPONSE_SCHEMA,
                       build_check_prompt, CHECK_SCHEMA, build_scout_prompt, SCOUT_SCHEMA, clean_scout)
@@ -388,7 +389,29 @@ def mock_scout(target: str, n: int, kind: str) -> dict:
 async def health():
     provider = "mock" if MOCK else "gemini" if GEMINI_KEY else "openai" if OPENAI_KEY else None
     model = GEMINI_MODELS[0] if provider == "gemini" else OPENAI_MODEL if provider == "openai" else provider
-    return {"ok": provider is not None, "provider": provider, "model": model, "checks": CHECKS}
+    return {"ok": provider is not None, "provider": provider, "model": model, "checks": CHECKS,
+            "email": "ready" if alerts.ready() else "off"}
+
+
+@app.post("/alert")
+async def alert(
+    request: Request,
+    kind: str = Form(""),          # unsure | expired | help | asked | errors
+    said: str = Form(""),          # what Saathi said (goes into the email)
+    level: int = Form(0),          # 2 or 3: emails are only for these levels
+    photo: UploadFile = File(None),
+):
+    """Email the caretaker (CARETAKER_EMAIL on the server) about one of five situations. See app/alerts.py."""
+    jpeg = None
+    if photo is not None:
+        try:
+            jpeg = await photo.read()
+        except Exception:
+            jpeg = None
+    status, body = await alerts.send(request.app.state.http, kind.strip().lower(), said, level, jpeg or None,
+                                     _client_ip(request))
+    log.info("alert kind=%s level=%s -> %s %s", kind, level, status, body.get("error", "ok"))
+    return JSONResponse(body, status_code=status)
 
 
 @app.post("/ask")
