@@ -156,11 +156,29 @@ const isHindi = t => /[ऀ-ॿ]/.test(t || "");
 let voices = [];
 function loadVoices() { try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; } }
 if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", loadVoices); }
+// A calm, natural voice: the phone's best-sounding voice for the language (natural / neural / enhanced / Google
+// voices first), never a robotic or novelty one. Spoken a touch lower and slower than the default, so it is smooth and
+// easy to listen to rather than high and chirpy.
+const VOICE = { rate: 0.92, pitch: 0.95 };
+const NOVELTY = /(espeak|compact|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|grandma|grandpa|rocko|shelley|eddy|flo|reed|sandy)/i;
+const NICE = /(natural|neural|enhanced|premium|wavenet|studio)/i;
+const voiceCache = {};
 function pickVoice(lang) {
+  if (voiceCache[lang] && voices.includes(voiceCache[lang])) return voiceCache[lang];
   const norm = v => (v.lang || "").replace("_", "-").toLowerCase();
   const want = lang.toLowerCase(), base = want.slice(0, 2);
-  return voices.find(v => norm(v) === want && v.localService) || voices.find(v => norm(v) === want)
-    || voices.find(v => norm(v).startsWith(base + "-in")) || voices.find(v => norm(v).startsWith(base)) || null;
+  const score = v => {
+    const l = norm(v); let sc = 0;
+    if (l === want) sc += 6; else if (l.startsWith(base + "-in")) sc += 5; else if (l.startsWith(base)) sc += 2; else return -99;
+    if (NICE.test(v.name)) sc += 3;
+    if (/google/i.test(v.name)) sc += 2;
+    if (NOVELTY.test(v.name)) sc -= 10;
+    return sc;
+  };
+  let best = null, bestSc = -1;
+  for (const v of voices) { const sc = score(v); if (sc > bestSc) { best = v; bestSc = sc; } }
+  if (best) voiceCache[lang] = best;
+  return best;
 }
 let utter = null; // keep a reference so Chrome doesn't garbage-collect it mid-sentence
 function say(text) {
@@ -173,7 +191,7 @@ function say(text) {
     utter = new SpeechSynthesisUtterance(text);
     utter.lang = isHindi(text) ? "hi-IN" : "en-IN";
     const v = pickVoice(utter.lang); if (v) utter.voice = v;
-    utter.rate = 0.95;
+    utter.rate = VOICE.rate; utter.pitch = VOICE.pitch;
     speechSynthesis.speak(utter);
   };
   wasBusy ? setTimeout(go, 80) : go();
@@ -192,7 +210,7 @@ function sayP(text, rate) {
         utter = new SpeechSynthesisUtterance(text);
         utter.lang = isHindi(text) ? "hi-IN" : "en-IN";
         const v = pickVoice(utter.lang); if (v) utter.voice = v;
-        utter.rate = rate || 0.95;
+        utter.rate = VOICE.rate * (rate || 1); utter.pitch = VOICE.pitch;
         utter.onend = fin; utter.onerror = fin;
         speechSynthesis.speak(utter);
       } catch (e) { fin(); }
@@ -230,6 +248,8 @@ async function callBackend(blob, question, extra) {
   if (S.cond === "B") fd.append("checks", String(S.checks));
   for (const k of ["views", "searched", "focus"]) if (extra && extra[k] !== undefined) fd.append(k, String(extra[k]));
   if (extra && extra.retry && S.chain) fd.append("prior", JSON.stringify(S.chain.prior));
+  // Only a plain photo may get "which one should I read?": not after they chose, nor in the Guide (it knows the target).
+  if (extra) fd.append("noask", "1");
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const r = await fetch(API_BASE + "/ask", { method: "POST", body: fd, signal: ctl.signal });
@@ -242,14 +262,15 @@ async function callBackend(blob, question, extra) {
     throw e;
   } finally { clearTimeout(timer); }
 }
+// Something went wrong: say sorry, keep it calm, and offer to try again together.
 const ERR = {
-  rate_limited: ["Too many questions at once. Please wait a few seconds and tap again.", "बहुत सारे सवाल एक साथ। कुछ सेकंड रुककर फिर टैप कीजिए।"],
-  timeout: ["The answer is taking too long. Please tap again.", "जवाब में बहुत देर हो रही है। फिर से टैप कीजिए।"],
-  offline: ["Could not reach Saathi. Please check the internet and try again.", "साथी से जुड़ नहीं पाया। इंटरनेट देखकर फिर कोशिश कीजिए।"],
+  rate_limited: ["Sorry, I've had a lot of questions just now. Let's wait a few seconds, then tap again.", "माफ़ कीजिए, अभी बहुत सवाल आ गए। कुछ सेकंड रुककर फिर से टैप कीजिए।"],
+  timeout: ["Sorry, that took too long. Let's try again, just tap the screen.", "माफ़ कीजिए, बहुत देर हो गई। चलिए फिर से कोशिश करते हैं, बस स्क्रीन पर टैप कीजिए।"],
+  offline: ["Sorry, I can't reach the internet right now. Please check it, and then we'll try again.", "माफ़ कीजिए, अभी इंटरनेट नहीं मिल रहा। कृपया उसे देख लीजिए, फिर दोबारा कोशिश करेंगे।"],
   no_key: ["Saathi is not set up yet. The AI key is missing on the server.", "साथी अभी तैयार नहीं है। सर्वर पर AI key नहीं है।"],
   bad_key: ["Saathi's AI key was not accepted. Please ask your helper to check it.", "साथी की AI key काम नहीं कर रही। अपने सहायक से जाँच करवाइए।"],
-  ai_unavailable: ["The AI is busy right now. Please tap again in a moment.", "AI अभी व्यस्त है। थोड़ी देर में फिर टैप कीजिए।"],
-  _: ["Something went wrong. Please tap again.", "कुछ गड़बड़ हुई। फिर से टैप कीजिए।"]
+  ai_unavailable: ["Sorry, I'm a little busy right now. Let's try again in a moment.", "माफ़ कीजिए, मैं अभी थोड़ा व्यस्त हूँ। एक पल बाद फिर से कोशिश करते हैं।"],
+  _: ["Sorry, something went wrong. Let's try that again, just tap the screen.", "माफ़ कीजिए, कुछ गड़बड़ हो गई। चलिए फिर से कोशिश करते हैं, बस स्क्रीन पर टैप कीजिए।"]
 };
 
 async function ask(question, blob, extra) {
@@ -274,6 +295,15 @@ async function ask(question, blob, extra) {
     const level = b ? (["sure", "probably", "unsure"].includes(res.level) ? res.level : res.confidence === "high" ? "sure" : "unsure") : null;
     const conf = level === "sure" ? "high" : level === "probably" ? "mid" : level ? "low" : null;
     S.lastDetail = res.detail || ""; S.lastAnswer = res.speak || "";
+    if (b && !extra && Array.isArray(res.ask_which) && res.ask_which.length > 1) {
+      // Several things in the photo and no way to tell which one they mean: ask politely, listen, and read that one
+      // from the same photo (no need to aim again).
+      show(res.speak, T("Which one?", "कौन सा?"), "low");
+      logRow(Object.assign(row, { ms, modelMs, model, conf: "low", level: "ask", agree: res.agree || "", checks: res.checks || 1,
+        answer: res.speak, detail: "", hazard: false, lang: res.lang || "", error: "" }));
+      sayP(res.speak, 1).then(() => chooseItem(img));
+      return;
+    }
     const high = b && ["medicine", "food", "money"].includes(res.kind);
     const tries = S.chain ? S.chain.tries : 1;
     const parts = Array.isArray(res.recheck) ? res.recheck.filter(p => PART.en[p]) : [];
@@ -319,50 +349,38 @@ async function ask(question, blob, extra) {
   }
 }
 
-/* ---------- input: tap anywhere, swipe to change mode ----------
-   Every level: tap = photo, swipe left/right = mode.
-   Level 3 (no sight, no buttons) adds: double tap = ask by voice, swipe up = guide, swipe down = repeat,
-   press and hold = call family, two-finger tap = change level. */
-let sx = null, sy = null, moved = false, multi = false, held = false, holdT3 = null, lastTap = 0, tapT = null;
+/* ---------- input: only two gestures, the same at every level ----------
+   tap = take a photo, double tap = speak to Saathi. Nothing else to learn. (The strip at the very bottom is separate:
+   press and hold it to call the helper.) Everything else is asked by voice: "find my medicine", "what's in front of
+   me", "say that again", "change level", "light on". A slide or a two-finger touch does nothing. */
+let sx = null, sy = null, moved = false, lastTap = 0, tapT = null;
 const ptrs = new Set();
 const tapEl = $("#tap");
 tapEl.addEventListener("pointerdown", e => {
   ptrs.add(e.pointerId);
-  if (ptrs.size >= 2) { multi = true; clearTimeout(holdT3); return; }
-  multi = false; held = false; sx = e.clientX; sy = e.clientY; moved = false;
+  if (ptrs.size >= 2) { sx = null; return; }
+  sx = e.clientX; sy = e.clientY; moved = false;
 });
 tapEl.addEventListener("pointermove", e => {
-  if (sx !== null && Math.hypot(e.clientX - sx, e.clientY - sy) > 30) { moved = true; clearTimeout(holdT3); }
+  if (sx !== null && Math.hypot(e.clientX - sx, e.clientY - sy) > 30) moved = true;
 });
-tapEl.addEventListener("pointercancel", e => { ptrs.delete(e.pointerId); clearTimeout(holdT3); sx = null; });
+tapEl.addEventListener("pointercancel", e => { ptrs.delete(e.pointerId); sx = null; });
 tapEl.addEventListener("pointerup", e => {
-  ptrs.delete(e.pointerId); clearTimeout(holdT3);
-  if (multi) { if (!ptrs.size) { multi = false; sx = null; if (S.lv === 3) showPicker(false); } return; }
+  ptrs.delete(e.pointerId);
   if (sx === null) return;
-  if (held) { held = false; sx = null; return; }
-  const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-  if (moved && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { stepMode(dx < 0 ? 1 : -1); return; }
-  if (moved && S.lv === 3 && Math.abs(dy) > 60) { dy < 0 ? swipeUp() : swipeDown(); return; }
-  if (!moved) tapped();
+  sx = null;
+  if (!moved && !ptrs.size) tapped();
 });
 // Keyboard / screen reader activation (TalkBack, VoiceOver, Enter, Space) arrives as a click with detail 0.
 tapEl.addEventListener("click", e => { if (e.detail === 0) takePhoto(null); });
-tapEl.addEventListener("keydown", e => { if (e.key === "ArrowRight") stepMode(1); if (e.key === "ArrowLeft") stepMode(-1); });
 function tapped() {
-  if (S.lv !== 3) { takePhoto(null); return; }
   if (S.listening) { stopListening(); return; }
   const now = performance.now();
   if (tapT && now - lastTap < 350) { clearTimeout(tapT); tapT = null; askByVoice(); return; }   // double tap
   lastTap = now;
   tapT = setTimeout(() => { tapT = null; takePhoto(null); }, 350);
 }
-function askByVoice() { if (S.busy) return; startListening(); }
-function swipeUp() { G.on ? guideStop(true) : guideStart(""); }
-function swipeDown() {
-  SaathiGuide.buzz("tap");
-  const t = S.lastAnswer || S.lastSpeak;
-  if (t) say(t); else tell("Nothing to repeat yet. Tap the screen to take a photo.", "अभी दोहराने को कुछ नहीं है। फ़ोटो के लिए स्क्रीन छुइए।", "Repeat");
-}
+function askByVoice() { if (S.busy) return; SaathiGuide.buzz("tap"); startListening(); }
 function takePhoto(q) {
   if (G.on) { guideTap(); return; }
   if (S.busy || S.listening) return;
@@ -377,7 +395,6 @@ function setMode(m, announce) {
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m ? "true" : "false"));
   if (announce) { const [en, hi] = MODE_NAME[m]; SaathiGuide.buzz("tap"); tell(en, hi, "Mode"); }
 }
-function stepMode(d) { setMode(MODES[(MODES.indexOf(S.mode) + d + 3) % 3], true); }
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode, true)));
 
 /* ---------- Speak: Web Speech API ---------- */
@@ -413,6 +430,18 @@ function startListening(msgEn, msgHi) {
 }
 function stopListening() { if (rec) try { rec.stop(); } catch (e) {} if (S.onceRec) try { S.onceRec.stop(); } catch (e) {} }
 // Listen once and return what was said: { text, error }. Used for short answers (level, phone number).
+// After "Which one should I read?": hear the answer and read that item from the same photo.
+async function chooseItem(img) {
+  if (S.busy || G.on || S.listening) return;
+  const { text } = await listenOnce(7000);
+  const t = (text || "").trim();
+  if (!t) {
+    tell("That's okay. Double tap and tell me which one whenever you're ready.",
+         "कोई बात नहीं। जब तैयार हों, दो बार छूकर बताइए कौन सा।", "Ready");
+    return;
+  }
+  ask(t, img, { chosen: 1 });
+}
 function listenOnce(timeoutMs) {
   return new Promise(resolve => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -446,7 +475,11 @@ function finishListening() {
   if (q && S.cond === "B" && GUIDE_INTENT.test(q)) { guideStart(q); return; }
   if (!q) { tell("I did not hear a question. Tap the screen to take a photo.", "सवाल सुनाई नहीं दिया। फ़ोटो लेने के लिए स्क्रीन पर टैप कीजिए।", "Ready"); return; }
   if (/^(more|tell me more|aur batao|aur bataiye|और बताओ|और बताइए|और बताइये)[.।]?$/i.test(q)) { more(); return; }
-  if (/^(repeat|say again|dobara|dobara bolo|दोबारा|फिर से)/i.test(q) && S.lastSpeak) { say(S.lastSpeak); return; }
+  if (/^(repeat|say (that |it )?again|again|what did you say|dobara|dobara bolo|phir se bolo|दोबारा|फिर से)/i.test(q)) {
+    const t = S.lastAnswer || S.lastSpeak;
+    if (t) say(t); else tell("Nothing to repeat yet. Tap the screen to take a photo.", "अभी दोहराने को कुछ नहीं है। फ़ोटो के लिए स्क्रीन छुइए।", "Repeat");
+    return;
+  }
   // Pick the mode from the question when it is obvious.
   if (/(read|padh|पढ़|पढ|expiry|dawai|dawa|दवा|दवाई|medicine|tablet|likha|लिखा)/i.test(q)) setMode("read");
   else if (/(note|rupee|rupay|rupaye|paise|paisa|पैस|नोट|रुपय|रुपए|money|currency)/i.test(q)) setMode("note");
@@ -523,21 +556,23 @@ strip.addEventListener("click", e => { if (e.detail === 0 && !stripFired) callHe
    2. On the phone, 5x a second: light, shake, blur, glare. 5. When the parts we need are seen: buzz, then the 5 checks.
    3. AI scout every ~2 s on a small frame: is it there, is it the right thing, where, what is readable.
    Words are soft and rare; the ticks do most of the guiding (faster = closer, left/right ear = which way). */
-const SCOUT_GAP = 1200;          // ms between scout looks (slows down automatically if the server says "too many")
+const SCOUT_GAP = 800;           // ms between scout looks (slows down automatically if the server says "too many")
 const GUIDE_INTENT = /(help me (find|read|see)|find my|guide|take me to|where is|where's|kahan|kahaan|कहाँ|कहां|dhund|dhoond|ढूँढ|ढूंढ|madad karo|मदद करो)/i;
 const HINGLISH_Q = /\b(kya|hai|kaun|meri|mera|mere|dawai|dawa|dikhao|batao|padho|dhundo|dhoondo|wala|wali|yeh|ye|ki|ka|ko|mujhe)\b/i;
 const KIND = {
   strip:    { en: "your medicine strip", hi: "दवा का पत्ता", mode: "read", need: ["name", "expiry"], turn: "flip", focus: "the medicine name, strength and expiry date", fhi: "दवा का नाम, ताक़त और एक्सपायरी तारीख" },
   bottle:   { en: "your bottle", hi: "आपकी बोतल", mode: "read", need: ["name", "expiry"], turn: "rotate", focus: "the medicine name, strength and expiry date", fhi: "दवा का नाम, ताक़त और एक्सपायरी तारीख" },
   medicine: { en: "your medicine", hi: "दवा", mode: "read", need: ["name", "expiry"], turn: "rotate", focus: "the medicine name, strength and expiry date", fhi: "दवा का नाम, ताक़त और एक्सपायरी तारीख" },
-  packet:   { en: "the packet", hi: "पैकेट", mode: "read", need: ["name", "expiry"], turn: "rotate", focus: "the product name and expiry date", fhi: "सामान का नाम और एक्सपायरी तारीख" },
+  food:     { en: "the food packet", hi: "खाने का पैकेट", mode: "read", need: ["name", "expiry"], turn: "rotate", focus: "the product name and expiry date", fhi: "सामान का नाम और एक्सपायरी तारीख" },
+  // A box or packet could be anything (a bulb, soap, a charger): read what it is; no expiry unless it turns out to be food.
+  packet:   { en: "the packet", hi: "पैकेट", mode: "read", need: ["name"], turn: "rotate", focus: "what it is, its name and the most useful printed facts", fhi: "यह क्या है, उसका नाम और ज़रूरी बातें" },
   note:     { en: "the note", hi: "नोट", mode: "note", need: ["value"], turn: "flip", focus: "the value of the note", fhi: "नोट की क़ीमत" },
   sign:     { en: "the sign", hi: "बोर्ड", mode: "read", need: ["text"], turn: "", focus: "the main words on the sign", fhi: "बोर्ड पर लिखे मुख्य शब्द" },
   paper:    { en: "the paper", hi: "काग़ज़", mode: "read", need: ["text"], turn: "flip", focus: "the heading and the important details", fhi: "शीर्षक और ज़रूरी बातें" },
   other:    { en: "it", hi: "उसे", mode: "read", need: ["text"], turn: "rotate", focus: "what it is and any important printed text", fhi: "यह क्या है और उस पर ज़रूरी लिखावट" },
 };
 // Not sure about a medicine, food or money: guide closer and read again (3 tries in all), then say so honestly.
-const GKIND = { medicine: "medicine", food: "packet", money: "note" };
+const GKIND = { medicine: "medicine", food: "food", money: "note" };
 const RETRY = {
   first: { en: "I couldn't read the {p} clearly. Let's bring it closer, I'll guide you.",
            hi: "{p} साफ़ नहीं पढ़ पाया। चलिए, इसे थोड़ा पास लाते हैं, मैं बताता रहूँगा।" },
@@ -558,8 +593,8 @@ const GP = {
          hi: ["मैं किस चीज़ को ढूँढने में मदद करूँ? आप कह सकते हैं: दवा का पत्ता, बोतल, नोट, या बोर्ड। या स्क्रीन पर चुन लीजिए।"] },
   again: { en: ["Sorry, I didn't catch that. Please choose on the screen, or press Speak and tell me."],
            hi: ["माफ़ कीजिए, सुनाई नहीं दिया। स्क्रीन पर चुन लीजिए, या Speak दबाकर बताइए।"] },
-  start: { en: ["Okay, let's find {t} together. Hold it in front of you and move the phone slowly. I'll say which way. The buzzing gets faster as you get closer, and one long buzz means hold still."],
-           hi: ["ठीक है, चलिए साथ में {t} ढूँढते हैं। उसे सामने पकड़िए और फ़ोन धीरे-धीरे घुमाइए। मैं बताऊँगा किधर जाना है। पास आने पर कंपन तेज़ होगा, और एक लंबा कंपन मतलब रुक जाइए।"] },
+  start: { en: ["Okay, let's find {t} together. Move the phone slowly. I'll tell you which way. A small buzz means you're getting closer, and a long buzz means hold still."],
+           hi: ["ठीक है, चलिए साथ में {t} ढूँढते हैं। फ़ोन धीरे-धीरे घुमाइए, मैं बताऊँगा किधर। हल्का कंपन मतलब आप पास आ रहे हैं, और लंबा कंपन मतलब रुक जाइए।"] },
   ask3: { en: ["What would you like me to help you find? Just tell me: my medicine strip, a bottle, a note, a food packet, a sign, or a letter."],
           hi: ["मैं किस चीज़ को ढूँढने में मदद करूँ? बस बताइए: दवा का पत्ता, बोतल, नोट, खाने का पैकेट, बोर्ड, या चिट्ठी।"] },
   again3: { en: ["Sorry, I didn't catch that. Please tell me again."], hi: ["माफ़ कीजिए, सुनाई नहीं दिया। फिर से बताइए।"] },
@@ -600,9 +635,9 @@ const GP = {
                 hi: ["अभी इंटरनेट ठीक से नहीं मिल रहा, इसलिए मैं आवाज़ों से मदद करूँगा, और साफ़ दिखते ही फ़ोटो ले लूँगा।"] },
   got: { en: ["Got it, thank you. Let me check that carefully."], hi: ["मिल गया, धन्यवाद। अब ध्यान से जाँच रहा हूँ।"] },
   stopped: { en: ["Okay, I've stopped. Press Guide whenever you need me."], hi: ["ठीक है, रोक दिया। जब ज़रूरत हो, Guide दबाइए।"] },
-  stopped3: { en: ["Okay, I've stopped. Swipe up whenever you need me."], hi: ["ठीक है, रोक दिया। जब ज़रूरत हो, ऊपर सरकाइए।"] },
-  nocam3: { en: ["I need the camera for this. Please ask someone to allow the camera, then swipe up again."],
-            hi: ["इसके लिए कैमरा चाहिए। किसी से कैमरा की अनुमति दिलवाइए, फिर ऊपर सरकाइए।"] },
+  stopped3: { en: ["Okay, I've stopped. Double tap whenever you need me."], hi: ["ठीक है, रोक दिया। जब ज़रूरत हो, दो बार छुइए।"] },
+  nocam3: { en: ["I need the camera for this. Please ask someone to allow the camera, then ask me again."],
+            hi: ["इसके लिए कैमरा चाहिए। किसी से कैमरा की अनुमति दिलवाइए, फिर मुझसे दोबारा कहिए।"] },
   focus: { en: ["Okay, I'll look for the {f}."], hi: ["ठीक है, मैं {f} ढूँढूँगा।"] },
   what: { en: ["It looks like {obj}."], hi: ["यह {obj} लगता है।"] },
   nocam: { en: ["I need the camera for this. Please allow the camera, then press Guide again."],
@@ -624,7 +659,8 @@ function parseTarget(q) {
   if (/(bottle|botal|bottal|बोतल|syrup|sirap|सिरप|शीशी|shishi|jar|डिब्बी)/.test(t)) kind = "bottle";
   else if (/(strip|patta|patti|पत्ता|पत्ती|पट्टी|tablet|goli|गोली|capsule|कैप्सूल)/.test(t)) kind = "strip";
   else if (/(note|rupee|rupay|rupaye|paise|paisa|पैस|नोट|रुपय|रुपए|money|currency|coin|sikka|सिक्का)/.test(t)) kind = "note";
-  else if (/(packet|pack|box|carton|dibba|डिब्बा|पैकेट|biscuit|बिस्कुट|chips|namkeen|food|khana|खाना|milk|doodh|दूध|masala|मसाला)/.test(t)) kind = "packet";
+  else if (/(biscuit|बिस्कुट|chips|namkeen|नमकीन|food|khana|खाना|milk|doodh|दूध|masala|मसाला|juice|atta|आटा|chai|tea|coffee|snack)/.test(t)) kind = "food";
+  else if (/(packet|pack|box|carton|dibba|डिब्बा|पैकेट)/.test(t)) kind = "packet";
   else if (/(sign|board|बोर्ड|poster|पोस्टर|shop|dukaan|दुकान|plate)/.test(t)) kind = "sign";
   else if (/(paper|letter|bill|form|document|card|kagaz|kaagaz|काग़ज़|कागज|चिट्ठी|बिल|फ़ॉर्म|report|रिपोर्ट)/.test(t)) kind = "paper";
   else if (/(medicine|dawai|dawa|davai|दवा|दवाई|medic)/.test(t)) kind = "medicine";
@@ -647,16 +683,16 @@ function withArticle(obj) { return G.lang === "hi" ? obj : (/^[aeiou]/i.test(obj
 // Speak a guidance line: gently, never on top of another, and not the same line again too soon.
 function gsay(key, vars, force, prefix) {
   const now = performance.now();
-  // The same line waits 6 s before it is repeated (2.5 s for short directions).
+  // Gentle, not chatty: the same direction is repeated only after 3.5 s (other lines after 6 s), however often the
+  // camera looks. A new, different instruction is never held back by the previous one.
   const dirKey = /^(left|right|up|down|closer|back)S?$/.test(key);
-  // A new instruction is never held back by the previous, different one (the scout already waits for speech to end).
-  const gap = key === G.saidKey ? (dirKey ? 2500 : 6000) : 600;
+  const gap = key === G.saidKey ? (dirKey ? 3500 : 6000) : 600;
   if (!force && (G.talking || now - G.saidAt < gap)) return Promise.resolve();
   G.saidKey = key; G.saidAt = now;
   const text = (prefix ? prefix + " " : "") + phrase(key, vars);
   show(text, G.lang === "hi" ? "गाइड" : "Guide", null, true);
   G.talking = true;
-  return sayP(text, 1).then(() => { G.talking = false; G.saidAt = performance.now(); });
+  return sayP(text, 1.08).then(() => { G.talking = false; G.saidAt = performance.now(); });   // short directions a touch quicker
 }
 
 function paintGuide() {
@@ -678,6 +714,7 @@ async function guideStart(fromQuestion, retry) {
     pan: 0, prevScore: 0, wasOnTarget: false, seenOnce: false, override: false, lostN: 0, wrongN: 0, darkN: 0, okN: 0, noNew: 0,
     fails: 0, scoutDown: false, gap: SCOUT_GAP, scoutN: 0, startedAt: performance.now(), collectAt: 0, saidAt: 0, saidKey: "",
     talking: false, slowSaid: false, timers: [], askN: 0, retry: false, minSize: 0, lightAuto: false, lightGlare: false, glareN: 0,
+    prevClose: null, kinds: [], kindLearned: "",
   });
   stopSpeech(); paintGuide(); SaathiGuide.buzz("tap");
   if (!cameraAlive()) await startCamera();
@@ -821,6 +858,29 @@ function localLoop() {
 }
 
 /* -- soft ticks: faster and higher = closer to a good photo; left/right ear = which way to move -- */
+// How near the right spot is it? 0 = far off or lost .. 1 = centred and big enough. Used for the "closer" buzz.
+function closeness(st) {
+  if (!st || st.dx === undefined) return 0;
+  const off = Math.min(1, (Math.abs(st.dx || 0) + Math.abs(st.dy || 0)) / 0.6);
+  const want = G.minSize || 0.3;
+  const big = st.hasBox && st.size ? Math.min(1, st.size / want) : (st.dir === "closer" ? 0.5 : 1);
+  return Math.max(0, Math.min(1, 0.6 * (1 - off) + 0.4 * big));
+}
+// The quick looks also say what the thing really is. Once two looks agree that it is not a medicine or food (an LED
+// pack, a charger, a letter), stop looking for an expiry date or strength: read its name or words instead.
+function learnKind(r) {
+  if (!r.kind) return;
+  G.kinds = (G.kinds || []).concat([r.kind]).slice(-2);
+  if (G.kinds.length < 2 || G.kinds[0] !== G.kinds[1] || G.kindLearned === r.kind) return;
+  const kind = r.kind;
+  if (kind === "medicine" || kind === "food") return;
+  G.kindLearned = kind;
+  const keep = G.need.filter(p => p !== "expiry" && p !== "strength");
+  G.need = keep.length ? keep : [kind === "money" ? "value" : kind === "product" ? "name" : "text"];
+  if (kind === "money" && !G.need.includes("value")) G.need = ["value"];
+  G.focusText = kind === "money" ? "the value of the note" : "what it is, its name and the most useful printed facts";
+  G.fhi = kind === "money" ? "नोट की क़ीमत" : "यह क्या है, उसका नाम और ज़रूरी बातें";
+}
 function scoutScore(r) {
   if (!r) return 0.2;
   if (!r.found) return 0.1;
@@ -839,10 +899,9 @@ function tickLoop() {
   if (!G.on || G.stage === "checking") return;
   const q = guideQuality();
   const talking = G.talking || ("speechSynthesis" in window && speechSynthesis.speaking);
-  if (!talking && !S.listening && G.stage !== "target") SaathiGuide.tick(q, G.pan);
-  // Pulses only while the thing is in view and not yet in place; they keep going while a hint is spoken.
-  const fresh = G.last && G.last.found && G.last.match !== "no" && performance.now() - G.lastAt < 4000;
-  if (fresh && !G.wasOnTarget && !S.listening && G.stage !== "target") SaathiGuide.pulse((scoutScore(G.last) - 0.45) / 0.55);
+  // No constant ticking or buzzing: with the AI looking, a soft tick and a small buzz come only when the person really
+  // gets closer (handleScout). Steady ticks remain only when the AI cannot be reached (sounds-only guiding).
+  if (G.scoutDown && !talking && !S.listening && G.stage !== "target") SaathiGuide.tick(q, G.pan);
   G.tickT = setTimeout(tickLoop, Math.round(1000 - 760 * q));
 }
 
@@ -862,12 +921,10 @@ function snap() {
 async function scoutLoop() {
   while (G.on && (G.stage === "search" || G.stage === "collect")) {
     const t0 = performance.now();
-    // A look taken while a hint is still being spoken shows the phone BEFORE the person moved, and the next hint
-    // repeats the old one, so they overshoot. Wait for the hint to end, give them 0.7 s to act, then catch a
-    // steady moment (up to 0.6 s) before taking the picture.
-    for (let w = 0; G.on && (G.talking || S.listening) && w < 8000; w += 100) await sleep(100);
-    const since = performance.now() - G.saidAt; if (since < 700) await sleep(700 - since);
-    for (let k = 0; k < 6 && G.local && G.local.moving; k++) await sleep(100);
+    // Look often (about every 0.8 s) so "getting closer" is felt quickly. Speaking is throttled separately (gsay), and a
+    // look that lands while a hint is still being spoken only updates the vibration, not the words (see handleScout).
+    for (let w = 0; G.on && S.listening && w < 8000; w += 100) await sleep(100);
+    for (let k = 0; k < 3 && G.local && G.local.moving; k++) await sleep(100);
     if (!G.on || G.stage === "checking") return;
     await scoutOnce();
     if (!G.on || G.stage === "checking") return;
@@ -915,7 +972,7 @@ function handleScout(r, hi, L) {
   const score = scoutScore(r);
   if (!r.found) {
     if (++G.lostN >= 2) gsay("notfound");
-    G.prevScore = score; G.wasOnTarget = false; return;
+    G.prevScore = score; G.wasOnTarget = false; G.prevClose = null; return;
   }
   G.lostN = 0;
   const k = KIND[G.kind] || KIND.other;
@@ -924,9 +981,10 @@ function handleScout(r, hi, L) {
       SaathiGuide.chime("wrong");
       gsay("wrong", { obj: withArticle(r.object), t: k[G.lang] || k.en }, true);
     }
-    G.prevScore = score; return;
+    G.prevScore = score; G.prevClose = null; return;
   }
   G.wrongN = 0;
+  learnKind(r);
   let prefix = "";
   if (!G.seenOnce) { G.seenOnce = true; SaathiGuide.chime("found"); prefix = phrase("seen"); }
 
@@ -943,14 +1001,22 @@ function handleScout(r, hi, L) {
   } else if (newText) G.noNew = 0;
   else if (G.stage === "collect") G.noNew++;
 
-  // Touch: the pulses in tickLoop get faster and stronger as it gets closer; arriving in the right spot gives one
-  // long, strong buzz (and then quiet, so the phone does not shake while the photo is taken).
+  // Touch, only when it means something: a soft tick and a small buzz each time a look shows the thing really nearer
+  // the right spot (stronger the nearer it is), nothing while it is not getting better, and one long, strong buzz on
+  // arriving (then quiet, so the phone does not shake while the photo is taken).
   const posOk = st.posOk;
+  const close = closeness(st);
   if (posOk && !G.wasOnTarget) SaathiGuide.buzz("there");
-  G.wasOnTarget = posOk; G.prevScore = score;
+  else if (!posOk && G.prevClose !== null && close - G.prevClose >= 0.05) {
+    SaathiGuide.pulse(close); if (!G.talking) SaathiGuide.tick(close, G.pan);
+  }
+  G.wasOnTarget = posOk; G.prevScore = score; G.prevClose = close;
 
   if (G.need.every(p => G.have.has(p))) { guideFinish("ready"); return; }
   if (G.stage === "collect" && (G.noNew >= 5 || performance.now() - G.collectAt > 30000)) { guideFinish("searched"); return; }
+  // This look was taken while the last hint was still being spoken: the person has not had time to act on it yet,
+  // so it only updated the touch above. The words wait for the next look.
+  if (G.talking || performance.now() - G.saidAt < 400) return;
 
   if (!posOk) {
     gsay(st.big ? st.dir : st.dir + "S", null, !!prefix, prefix);
@@ -1117,26 +1183,19 @@ fetch(API_BASE + "/health", { cache: "no-store" }).then(r => r.json()).then(j =>
   if (!j.ok) show("Saathi is not set up yet: the AI key is missing on the server.", "Setup");
 }).catch(() => {});
 /* ---------- vision levels ---------- */
+// Short on purpose: the team explains the app in person; the phone only confirms.
 const LV = {
-  1: ["Level 1. All the buttons are on the screen. To call your helper, press and hold the strip at the bottom of the screen.",
-      "लेवल 1। सारे बटन स्क्रीन पर हैं। सहायक को फ़ोन करने के लिए स्क्रीन के नीचे की पट्टी दबाकर रखिए।"],
-  2: ["Level 2. Bigger text and bigger buttons. To call your helper, press and hold the strip at the bottom of the screen.",
-      "लेवल 2। बड़े अक्षर और बड़े बटन। सहायक को फ़ोन करने के लिए स्क्रीन के नीचे की पट्टी दबाकर रखिए।"],
-  3: ["Level 3. The whole screen is the camera. Tap anywhere to take a photo. Double tap and speak to me, for example: find my medicine. " +
-      "Swipe up and I will guide you to it with sounds and vibration. Swipe left or right to change what I look for, and swipe down to hear the answer again. " +
-      "To call your helper, press and hold the strip at the very bottom of the screen.",
-      "लेवल 3। पूरी स्क्रीन कैमरा है। फ़ोटो के लिए कहीं भी छुइए। दो बार छूकर मुझसे बोलिए, जैसे: मेरी दवा ढूँढो। " +
-      "ऊपर सरकाइए, मैं आवाज़ और कंपन से आपको वहाँ तक ले चलूँगा। क्या देखूँ, यह बदलने के लिए बाएँ या दाएँ सरकाइए, और जवाब दोबारा सुनने के लिए नीचे सरकाइए। " +
-      "सहायक को फ़ोन करने के लिए स्क्रीन के सबसे नीचे की पट्टी दबाकर रखिए।"]
+  1: ["Level 1 is ready.", "लेवल 1 तैयार है।"],
+  2: ["Level 2 is ready.", "लेवल 2 तैयार है।"],
+  3: ["Level 3 is ready.", "लेवल 3 तैयार है।"],
 };
-const LV_ASK = ["How much of your sight have you lost? Please say thirty percent, eighty percent, or completely blind. You can also say level one, two or three.",
-                "आपकी नज़र कितनी कम है? कहिए: तीस प्रतिशत, अस्सी प्रतिशत, या बिल्कुल नहीं दिखता। आप लेवल एक, दो या तीन भी कह सकते हैं।"];
+const LV_ASK = ["How much of your sight have you lost? Please say thirty percent, eighty percent, or completely blind.",
+                "आपकी नज़र कितनी कम है? कहिए: तीस प्रतिशत, अस्सी प्रतिशत, या बिल्कुल नहीं दिखता।"];
 const LV_RETRY = ["Sorry, I didn't get that. Please say thirty percent, eighty percent, or completely blind.",
                   "माफ़ कीजिए, समझ नहीं आया। कहिए: तीस प्रतिशत, अस्सी प्रतिशत, या बिल्कुल नहीं दिखता।"];
 const LV_NOMIC = ["I can't use the microphone. Touch the top of the screen for level one, the middle for level two, or the bottom for level three.",
                   "माइक्रोफ़ोन नहीं चल रहा। लेवल एक के लिए स्क्रीन के ऊपर, लेवल दो के लिए बीच में, और लेवल तीन के लिए नीचे छुइए।"];
-const LV_DEFAULT = ["I will start with level three, where the whole screen is the camera.", "मैं लेवल तीन से शुरू कर रहा हूँ, जिसमें पूरी स्क्रीन कैमरा है।"];
-const LV_CHANGE = [" To change the level later, say change level.", " बाद में लेवल बदलने के लिए कहिए: लेवल बदलो।"];
+const LV_DEFAULT = ["I'll start with level three.", "मैं लेवल तीन से शुरू कर रहा हूँ।"];
 function applyLevel(lv, announce, byDefault) {
   S.lv = lv; persist();
   document.body.classList.remove("lv1", "lv2", "lv3"); document.body.classList.add("lv" + lv);
@@ -1145,7 +1204,7 @@ function applyLevel(lv, announce, byDefault) {
   if (announce) {
     SaathiGuide.buzz("tap");
     const pre = byDefault ? T(LV_DEFAULT[0], LV_DEFAULT[1]) + " " : "";
-    tell(pre + LV[lv][0] + LV_CHANGE[0], pre + LV[lv][1] + LV_CHANGE[1], "Level " + lv);
+    tell(pre + LV[lv][0], pre + LV[lv][1], "Level " + lv);
   }
 }
 // Ask "how much of your sight have you lost?", listen, and switch straight to that level. Up to three tries;
