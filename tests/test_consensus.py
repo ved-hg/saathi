@@ -176,3 +176,70 @@ def test_broken_prior_is_ignored():
     for bad in ([None], ["x"], [{"expiry": "03/2027"}], [{"expiry": {"value": "", "level": "sure"}}]):
         r = decide(rs, "en", today=TODAY, prior=bad)
         assert r["level"] == "sure" and r["photos"] == 1
+
+
+# ---------------------------------------------------------------- what the thing is: not everything is a medicine
+def led(**kw):
+    r = {"object": "LED bulb pack", "main_clear": True, "items": [], "kind": "product", "name": "Philips 9W LED",
+         "strength": "", "expiry": "", "value": "", "text": "Philips LED bulb 9 W cool daylight", "unclear": [],
+         "reason": "none", "speak": "This is a Philips 9 watt LED bulb pack.", "detail": ""}
+    r.update(kw)
+    return r
+
+
+def test_led_pack_is_read_as_a_product_never_asked_for_expiry():
+    r = decide([led() for _ in range(5)], "en", today=TODAY)
+    assert r["kind"] == "product" and r["level"] == "sure" and r["recheck"] == []
+    assert r["speak"] == "This is a Philips 9 watt LED bulb pack."
+    assert "expiry" not in r["speak"].lower() and "turn" not in r["speak"].lower()
+
+
+def test_two_of_five_saying_medicine_is_not_enough():
+    rs = [led(), led(), led(), led(kind="medicine"), led(kind="medicine")]
+    assert decide(rs, "en", today=TODAY)["kind"] == "product"
+    rs = [led(kind="medicine"), led(kind="medicine"), led(), led(kind="other"), led(kind="food")]
+    r = decide(rs, "en", today=TODAY)                     # medicine is the most common, but not most of the 5
+    assert r["kind"] != "medicine" and r["recheck"] == [] and "expiry" not in r["speak"].lower()
+
+
+def test_a_real_medicine_still_needs_its_expiry():
+    rs = [med(), med(), med(), med(kind="product"), med(kind="other")]
+    r = decide(rs, "en", today=TODAY)
+    assert r["kind"] == "medicine" and "Expiry March 2027" in r["speak"]
+
+
+def test_product_without_a_printed_name_reads_its_words():
+    rs = [led(name="", speak="An LED bulb pack. It says cool daylight 9 W.") for _ in range(5)]
+    r = decide(rs, "en", today=TODAY)
+    assert r["kind"] == "product" and r["level"] == "sure" and "fields" in r and "text" in r["fields"]
+
+
+def test_product_names_that_differ_are_not_sure():
+    rs = [led(), led(), led(), led(name="Wipro 9W LED", speak="Wipro LED."), led(name="")]
+    r = decide(rs, "en", today=TODAY)          # not a medicine: 3 of 5 is enough
+    assert r["level"] == "sure" and r["speak"] == "This is a Philips 9 watt LED bulb pack."
+    rs = [led(), led(), led(name="Wipro 9W LED", speak="Wipro LED."), led(name="Wipro 9W LED", speak="Wipro."), led(name="")]
+    r = decide(rs, "en", today=TODAY)
+    assert r["level"] == "unsure" and "might be" in r["speak"] and r["recheck"] == []
+
+
+# ---------------------------------------------------------------- which one do you mean?
+def two(**kw):
+    return led(**dict({"main_clear": False, "items": ["a medicine strip", "an LED bulb pack"]}, **kw))
+
+
+def test_asks_which_item_when_most_readings_cannot_tell():
+    rs = [two(), two(), two(), led(), led()]
+    r = decide(rs, "en", today=TODAY, allow_ask=True)
+    assert r["level"] == "ask" and r["ask_which"] == ["a medicine strip", "an LED bulb pack"]
+    assert r["speak"] == "I can see a medicine strip and an LED bulb pack. Which one should I read?"
+    h = decide([two(items=["दवा का पत्ता", "एलईडी बल्ब का डिब्बा"]) for _ in range(5)], "hi", today=TODAY, allow_ask=True)
+    assert h["speak"] == "मुझे दवा का पत्ता और एलईडी बल्ब का डिब्बा दिख रहे हैं। इनमें से किसे पढ़ूँ?"
+
+
+def test_does_not_ask_when_not_allowed_or_most_readings_are_clear():
+    rs = [two(), two(), two(), led(), led()]
+    assert decide(rs, "en", today=TODAY)["level"] != "ask"                       # they already chose / the Guide knows
+    assert decide([two(), two(), led(), led(), led()], "en", today=TODAY, allow_ask=True)["level"] != "ask"
+    assert decide([two(items=["a box"]) for _ in range(5)], "en", today=TODAY, allow_ask=True)["level"] != "ask"
+    assert decide([two() for _ in range(5)], "en", mode="note", today=TODAY, allow_ask=True)["level"] != "ask"
