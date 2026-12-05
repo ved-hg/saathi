@@ -10,7 +10,8 @@ const $ = s => document.querySelector(s);
 const S = {
   mode: "scene", lang: "auto", cond: "B", lastLang: "en",
   stream: null, busy: false, listening: false, question: "", pendingQ: null,
-  lastDetail: "", lastSpeak: "", lastAnswer: "", log: [], checks: 5, lv: 0
+  lastDetail: "", lastSpeak: "", lastAnswer: "", log: [], checks: 5, lv: 0,
+  alertAt: {}, errTimes: [], pendingErrors: "", lastImg: null, lastImgAt: 0
 };
 
 /* ---------- saved settings ---------- */
@@ -44,6 +45,60 @@ async function startCamera() {
 }
 // Keep the screen on while Saathi is open: a screen that dims or locks in the middle of the guide stops the camera.
 // The browser drops the lock whenever the page is hidden, so it is asked for again when Saathi comes back.
+/* ---------- email the caretaker (Levels 2 and 3) ----------
+   Five situations, sent automatically to the caretaker set on the server (CARETAKER_EMAIL; the phone cannot choose
+   who gets it): 1) still not sure after 3 tries, 2) an expired medicine or food, 3) the help strip / "call my helper",
+   4) "email my caretaker", 5) three errors within 5 minutes. At most one email per situation every 10 minutes (the
+   server also limits it), and Saathi always says when it has emailed. Level 1 sends nothing. */
+const ALERT_GAP = 10 * 60 * 1000;
+const EMAILED = ["I've emailed your caretaker.", "मैंने आपके सहायक को ईमेल कर दिया है।"];
+const EMAIL_INTENT = /((e-?mail|mail|send|message|bhej|भेज|ईमेल|मेल).*(care ?taker|helper|family|son|daughter|beta|beti|सहायक|देखभाल|बेटा|बेटी))|((care ?taker|helper|सहायक).*(ko )?(e-?mail|mail|bhej|भेज|ईमेल))/i;
+async function alertCaretaker(kind, said, photo, force) {
+  if (S.lv < 2) return false;
+  const now = Date.now();
+  if (!force && now - (S.alertAt[kind] || 0) < ALERT_GAP) return false;
+  const fd = new FormData();
+  fd.append("kind", kind); fd.append("said", (said || "").slice(0, 600)); fd.append("level", String(S.lv));
+  if (photo) fd.append("photo", photo, "photo.jpg");
+  try {
+    const r = await fetch(API_BASE + "/alert", { method: "POST", body: fd, keepalive: !photo });
+    if (!r.ok) return false;
+    S.alertAt[kind] = now;
+    return true;
+  } catch (e) { return false; }
+}
+// Say "I've emailed your caretaker" after the answer has been spoken (and only if nothing new has started).
+function emailThenSay(sent, spoken) {
+  Promise.all([sent, spoken]).then(([ok]) => { if (ok && !S.busy && !G.on && !S.listening) say(T(...EMAILED)); });
+}
+async function emailByVoice() {
+  if (S.lv < 2) { tell("Emails to your caretaker are only for levels 2 and 3.", "सहायक को ईमेल सिर्फ़ लेवल 2 और 3 में जाता है।", "Email"); return; }
+  const recent = S.lastImg && Date.now() - S.lastImgAt < ALERT_GAP;
+  const photo = recent ? S.lastImg : await grabFrame();
+  const ok = await alertCaretaker("asked", recent ? S.lastAnswer : "", photo, true);
+  if (ok) tell(recent ? "I've emailed your caretaker the photo and what I read." : "I've emailed your caretaker a photo.",
+               recent ? "मैंने आपके सहायक को फ़ोटो और जो पढ़ा, वह ईमेल कर दिया है।" : "मैंने आपके सहायक को एक फ़ोटो ईमेल कर दी है।", "Email");
+  else tell("Sorry, I couldn't send the email just now. Let's try again in a moment.",
+            "माफ़ कीजिए, अभी ईमेल नहीं जा पाया। एक पल बाद फिर से कोशिश करते हैं।", "Email");
+}
+// 5) Saathi keeps failing: 3 errors within 5 minutes. With no internet the email waits until it is back.
+const ERR_WORDS = { offline: "no internet", timeout: "it took too long", ai_unavailable: "the AI was busy",
+                    rate_limited: "too many questions at once", no_key: "the AI key is missing", bad_key: "the AI key was refused" };
+function noteError(code, spoken) {
+  const now = Date.now();
+  S.errTimes = S.errTimes.filter(t => now - t < 5 * 60 * 1000).concat([now]);
+  S.errCodes = (S.errCodes || []).concat([ERR_WORDS[code] || "an unexpected error"]).slice(-3);
+  if (S.errTimes.length < 3 || S.lv < 2) return;
+  const said = "Saathi failed 3 times in the last few minutes: " + S.errCodes.join(", ") + ".";
+  S.errTimes = []; S.errCodes = [];
+  if (code === "offline") { S.pendingErrors = said; return; }
+  const sent = alertCaretaker("errors", said);
+  Promise.all([sent, spoken]).then(([ok]) => {
+    if (ok && !S.busy) say(T("I've let your caretaker know that Saathi is having trouble.", "मैंने आपके सहायक को बता दिया है कि साथी में दिक्कत आ रही है।"));
+    else if (!ok) S.pendingErrors = said;
+  });
+}
+
 // The phone's light (torch). Only where the browser allows it (Android Chrome does); elsewhere Saathi asks the person
 // to move somewhere brighter instead. Never on while Saathi is hidden.
 async function setTorch(on) {
@@ -335,14 +390,21 @@ async function ask(question, blob, extra) {
     else if (b && m && +m[2] > 1) label += T(` · ${m[1]} of ${m[2]} checks agree`, ` · ${m[2]} में से ${m[1]} जाँच एक जैसी`);
     show(res.speak, label, conf, false, b && res.hazard);
     const wait = conf ? cue(conf) : 0;   // Version A: no beeps at all
-    setTimeout(() => say(res.speak), wait);
+    const spoken = new Promise(done => setTimeout(() => sayP(res.speak).then(done), wait));
     logRow(Object.assign(row, { ms, modelMs, model, conf: b ? conf : "n/a", level: level || "n/a", agree: res.agree || "", checks: res.checks || 1,
       answer: res.speak, detail: res.detail || "", hazard: !!res.hazard, lang: res.lang || "", error: "", photos }));
+    S.lastImg = img; S.lastImgAt = Date.now();
+    if (S.pendingErrors) { const p = S.pendingErrors; S.pendingErrors = ""; alertCaretaker("errors", p); }   // back online
+    // Email the caretaker (Levels 2 and 3): 1) still not sure after 3 tries, 2) an expired medicine or food.
+    if (finalUnsure) emailThenSay(alertCaretaker("unsure", res.speak, img), spoken);
+    else if (b && res.hazard && ["medicine", "food"].includes(res.kind)) emailThenSay(alertCaretaker("expired", res.speak, img), spoken);
   } catch (e) {
     const ms = Math.round(performance.now() - t0);
     const [en, hi] = ERR[e.code] || ERR._;
-    const t = T(en, hi); show(t, "Error"); say(t);
+    const t = T(en, hi); show(t, "Error");
+    const spoken = sayP(t);
     logRow(Object.assign(row, { ms, modelMs: "", model: "", conf: "", answer: "", detail: "", hazard: "", lang: "", error: e.code + ": " + e.message }));
+    noteError(e.code, spoken);
   } finally {
     S.busy = false; $("#stage").classList.remove("working");
     setTimeout(() => { if (!S.busy) $("#stage").classList.remove("frozen"); URL.revokeObjectURL(url); }, 6000);
@@ -469,6 +531,7 @@ function finishListening() {
   if (q && /(call (my |the )?(helper|family|someone|help|assistant)|help me call|madad bulao|मदद बुलाओ|फ़ोन करो|फोन करो|call karo)/i.test(q)) {
     if (G.on) guideStop(false); callHelp(); return;
   }
+  if (EMAIL_INTENT.test(q)) { emailByVoice(); return; }
   const lightCmd = lightIntent(q);
   if (lightCmd) { lightByVoice(lightCmd === "on"); return; }
   if (G.on) { guideHeard(q); return; }
@@ -515,6 +578,7 @@ helpBtn.addEventListener("click", e => {
 });
 async function callHelp() {
   if (G.on) guideStop(false);
+  alertCaretaker("help", S.lastAnswer ? "The last thing Saathi read for them: " + S.lastAnswer : "");   // 3) asked for help
   const n = $("#phone").value.replace(/[^\d+]/g, "");
   if (!n) { await setupHelper(); return; }
   SaathiGuide.buzz("there");
