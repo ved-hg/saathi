@@ -8,7 +8,7 @@ and then reads it. For Read and Money, the AI reads the photo **5 times independ
 readings agree on: **sure**, **probably**, or **not sure** (on medicine and money it then refuses to guess).
 HAI course project, BITS Pilani.
 
-**Live app:** https://saathi-wnxj.onrender.com  ·  Study settings: https://saathi-wnxj.onrender.com/#study
+**Live app:** https://saathi-aalv.onrender.com  ·  Study settings: https://saathi-aalv.onrender.com/#study
 
 <img src="docs/qr.png" alt="QR code to open Saathi on a phone" width="220">
 
@@ -51,14 +51,14 @@ Free Render servers sleep after 15 minutes idle; the first open then takes about
 
 | What | How |
 |---|---|
-| Take a photo and ask | Tap anywhere on the camera area |
-| Ask by voice | Press **Speak**, ask (e.g. "Ye kaun si dawai hai?"); the photo is taken when you stop talking |
-| Change mode | Bottom buttons, or swipe left/right on the camera area |
+| Take a photo | **Tap** the camera area (every level) |
+| Speak to Saathi | **Double tap** the camera area (every level), or press **Speak**; ask (e.g. "Ye kaun si dawai hai?", "find my medicine", "what's in front of me") |
+| Change mode | Bottom buttons (Level 1/2), or just ask: "read this", "which note is this", "what's in front of me" |
 | Extra detail | **More** (or say "aur batao") |
-| Repeat | Say "repeat" / "dobara" |
+| Repeat | Say "say that again" / "repeat" / "dobara" |
 | Call family | Press and **hold** **Help** for 1 second |
 | Reply language | Top-right button: Auto (same as the question) → हिंदी → English |
-| **Guide** (Version B) | Press **Guide** (or say "help me find my medicine"). Say or pick what to find. Follow the ticks. Tap any time to read straight away. Press **Stop** to stop |
+| **Guide** (Version B) | Press **Guide** (or say "help me find my medicine"). Say or pick what to find. Follow the soft words (a small buzz = closer). Tap any time to read straight away. Press **Stop** to stop |
 | Sounds (Version B) | 1 beep = sure. 2 beeps = probably. 1 low long tone = not sure, with a retake tip |
 
 ### Vision levels (chosen by voice)
@@ -74,8 +74,9 @@ On first open the whole screen says "Tap anywhere to start" (phones only allow s
 
 Percentages are how much sight is lost (up to ~50% = Level 1, up to ~90% = Level 2, more = Level 3). If the answer is not
 understood three times, Saathi starts Level 3 (it needs no sight). The three bands (top / middle / bottom) can also be
-touched at any time. Later: say **"change level"** or **"level two"** (Speak button, or double tap in Level 3), tap the
-**Level** button, two-finger tap in Level 3, or open `?level=3`.
+touched at any time. Later: say **"change level"** or **"level two"** (Speak button, or double tap), tap the
+**Level** button (Level 1/2), or open `?level=3`. The phone only confirms with one short line (*"Level 3 is ready."*);
+the team explains the app in person.
 
 | Level | Screen |
 |---|---|
@@ -83,8 +84,32 @@ touched at any time. Later: say **"change level"** or **"level two"** (Speak but
 | 2 · about 80% | the same black-on-white screen, one step bigger: 36 px answers, buttons about 88–96 px tall |
 | 3 · completely blind | **no buttons**: the whole screen is the camera; tap anywhere for a photo |
 
-Level 3 gestures: **tap** = photo · **double tap** = speak ("find my medicine", "where is my note", "change level",
-"call my helper") · **swipe up** = guide me to it · **swipe left/right** = change mode · **swipe down** = repeat.
+**Only two gestures, at every level:** **tap** = photo · **double tap** = speak. There are no swipes or multi-finger
+gestures to learn; everything else is a sentence: "find my medicine", "where is my note", "say that again", "change
+level", "light on", "call my helper". (The strip at the very bottom is separate: press and hold it to call the helper.)
+
+### What is it? (not everything is a medicine)
+
+Saathi first works out what the thing really is, then reads what matters for *that* thing:
+
+- Each of the 5 readings starts by naming the object ("LED bulb pack", "paracetamol strip") before choosing a kind.
+  Kinds: medicine, food, money, **product** (bulbs, batteries, chargers, soap, cosmetics...), document, sign, other.
+- **Medicine or food needs a clear majority** (3 of 5). An LED pack that 2 of 5 readings called a medicine is read as a
+  product: its name and the useful printed facts, never "turn it around for the expiry", never a retry.
+- Different brands never count as the same name ("Philips 9W LED" vs "Wipro 9W LED"), and a tie between two answers is
+  always "not sure".
+- In the Guide, the quick looks also say what the thing is; once two looks agree it is not a medicine or food, Saathi
+  stops looking for an expiry date or strength. Asking for "a box" or "a packet" no longer assumes food.
+- **Which one?** If most readings cannot tell which of several things you mean (and you did not say), Saathi asks:
+  *"I can see a medicine strip and an LED bulb pack. Which one should I read?"* You answer, and it reads that one from
+  the same photo. No answer: *"That's okay. Double tap and tell me which one whenever you're ready."*
+
+### The voice
+
+Saathi picks the most natural-sounding voice the phone has for the language (natural / neural / enhanced / Google
+voices first; never eSpeak or novelty voices) and speaks a touch lower and calmer than the default (pitch 0.95, rate
+0.92), so it is smooth rather than high and chirpy. When something goes wrong it says sorry and offers to try again:
+*"Sorry, that took too long. Let's try again, just tap the screen."*
 
 ### Screen stays on
 
@@ -112,18 +137,17 @@ If no number is saved yet, Saathi asks for it by voice, reads it back digit by d
 
 ### Guiding to the object: sound, vibration and short words
 
-* On the phone, 5 times a second: light, shake, blur, glare. Soft ticks speed up as the photo gets better and come from
-  the ear on the side to move to.
-* Every ~2 s the AI scout returns the object's box; Saathi turns the offset into **one move at a time**
+* On the phone, 5 times a second: light, shake, blur, glare.
+* About every 0.8 s the AI scout returns the object's box; Saathi turns the offset into **one move at a time**
   (big offsets first, then too close, small offsets, then too far) and says it in a few words: "Move the phone to the
-  left." / "A little left." / "A little closer." The next look is only taken after the hint has been spoken and the person
-  has had 0.7 s to act, so hints are never stale.
-* Vibration has only **three feelings**, so there is nothing to memorise. The voice says which way to move; the
-  vibration only says "warmer" and "you're there":
+  left." / "A little left." / "A little closer." Words are gentle and not chatty: the same direction is repeated only
+  after 3.5 s, and a look taken while a hint is still being spoken only updates the vibration, never the words.
+* No constant ticking or buzzing. Vibration has only **three feelings**, so there is nothing to memorise. The voice says
+  which way to move; the vibration only says "you really got closer" and "you're there":
 
 | Feeling | Means |
 |---|---|
-| Pulses that get **faster and stronger** | You are getting closer to the right spot (like a parking sensor) |
+| A small **buzz** (and a soft tick) | That move really brought it closer to the right spot. Nothing when it did not. Stronger the closer it is |
 | One **long, strong buzz** | You are there. Hold still. (Then it goes quiet so the phone does not shake the photo.) |
 | A tiny **tick** | Your tap or press was felt (photo button, mode change, holding the help strip) |
 
@@ -137,7 +161,7 @@ A blind user cannot see whether the label is in the photo, so Saathi helps them 
 **What the user does**
 1. Press **Guide**. Saathi asks: *"What would you like me to help you find?"*
 2. Say it ("my medicine bottle", "meri dawai ki patti", "a 500 rupee note", "the sign") or press one of the big buttons.
-3. Hold the item in front of you and move **the phone** slowly. Follow the ticks and the occasional soft word.
+3. Hold the item in front of you and move **the phone** slowly. Follow the soft words; a small buzz means you got closer.
 4. For a bottle, box or strip, Saathi asks you to turn or flip it until it has seen everything it needs (for example the name on one side and the expiry date on another).
 5. One clear buzz and a short chime: *"Got it, thank you. Let me check that carefully."* Then the answer with how sure it is.
 
@@ -145,15 +169,13 @@ A blind user cannot see whether the label is in the photo, so Saathi helps them 
 
 | Cue | Meaning |
 |---|---|
-| Soft ticks, slow | Looking, nothing good yet |
-| Ticks get faster and higher | Getting closer to a good photo |
-| Ticks in the **left** or **right** ear (earphones) | Move the phone that way |
-| Pulses getting faster and stronger | Getting closer to the right spot |
+| A small buzz and a soft tick (in the left or right ear with earphones) | That move brought it closer |
+| Silence | Still looking, or not closer yet: follow the words |
 | One long, strong buzz | You are there, hold still |
 | Two falling notes | That is not the thing you asked for (*"This looks like a water bottle, not your bottle. If it is the right one, just tap the screen and I'll read it."*) |
 | Rising chime | Photo taken, checking now |
 
-Words are short, polite and rare: a different line at most every ~1.2 s after the last one ended, the same line at most every 6 s, and never while you are speaking.
+Words are short, polite and rare: the same direction at most every 3.5 s, other lines at most every 6 s, and never while you are speaking. Steady ticks are used only when the AI cannot be reached (sounds-only guiding).
 Examples: *"Move the phone a little to the left, please."* · *"There's a shine on it. Please tilt it slightly away from the light."* · *"Lovely, just hold it still for a moment."* · *"I can read the name and strength. Now please turn it slowly so I can find the expiry date."*
 All lines exist in Hindi too; the language follows what the user said (Hinglish counts as Hindi).
 
@@ -214,7 +236,7 @@ the server combines them (`merge_tries` in `app/consensus.py`):
 - Only parts that are unclear, unreadable, or not seen yet (when the item has not been turned all around) start a
   retry. A "probably" answer is said as "probably", without a retry. Signs, papers and scenes never retry.
 
-**Quota:** every answer in Read/Money is 5 AI requests, and the Guide adds about one request every 2 seconds. The free Gemini tier has per-minute limits. If you see "AI is busy" often, set `CHECKS=3` and/or raise the scout gap (`SCOUT_GAP` at the top of the Guide section in `static/app.js`). The server already moves to the next model when one is busy.
+**Quota:** every answer in Read/Money is 5 AI requests, and the Guide adds about one request every second (`SCOUT_LIMIT_PER_MIN`, default 90). The free Gemini tier has per-minute limits. If you see "AI is busy" often, set `CHECKS=3` and/or raise the scout gap (`SCOUT_GAP` at the top of the Guide section in `static/app.js`). The server already moves to the next model when one is busy.
 
 ## 3c. Recommended next: helper alerts (not built)
 
@@ -270,7 +292,7 @@ It prints the JSON, total time, and warns if the answer is over 25 words or slow
 | Corridor with a step | Starts "Careful. Step…", `hazard: true` |
 | Speed | Under ~4 s (see `X-Model-Ms` / `response_time_ms`) |
 | Read, glare on strength | `level` probably or unsure, no strength said, retake tip |
-| Guide, bottle | Asks what to find, steers with ticks, asks you to turn it, reads name + expiry, `guided: ready`, `sides_sent` 2 |
+| Guide, bottle | Asks what to find, steers with short words and a buzz when closer, asks you to turn it, reads name + expiry, `guided: ready`, `sides_sent` 2 |
 | Guide, wrong item (water bottle when you said medicine) | *"This looks like a water bottle…"* + long double buzz |
 | Guide, airplane mode after it starts | Says it will guide with sounds, still takes the photo |
 | Guide, iPhone | Ticks and voice work; **no vibration** (iPhone browsers do not allow it) |
