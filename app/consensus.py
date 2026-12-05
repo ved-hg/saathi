@@ -25,6 +25,7 @@ KEY_FIELDS = {
     "medicine": ("name", "strength", "expiry"),
     "food": ("name", "expiry"),
     "money": ("value",),
+    "product": ("name",),          # a bulb, battery, soap...: its name; no strength, no expiry (falls back to text)
     "document": ("text",),
     "sign": ("text",),
     "other": ("text",),
@@ -128,6 +129,11 @@ def same(field: str, a: str, b: str) -> bool:
     if not a or not b:
         return False
     if field == "name":
+        # The first word is usually the brand: "Philips 9W LED" and "Wipro 9W LED" are different things even though
+        # most of the letters match. (A reading of only the brand, "Dolo" for "Dolo 650", still matches below.)
+        fa, fb = a.split()[0], b.split()[0]
+        if min(len(fa), len(fb)) >= 3 and fa[:3] != fb[:3] and SequenceMatcher(None, fa, fb).ratio() < 0.75:
+            return False
         x, y = a.replace(" ", ""), b.replace(" ", "")
         if min(len(x), len(y)) >= 4 and (x in y or y in x):
             return True
@@ -191,6 +197,8 @@ def _field(field: str, readings: list[dict], high: bool) -> dict:
             level = "probably"
     else:
         level = _level(best["count"], n, high)
+        if len(valued) > 1 and valued[1]["count"] == best["count"]:
+            level = "unsure"                         # a tie between two different answers is never "probably"
     out.update(status="value", level=level, agree=best["count"], value=best["display"], norm=best["norm"])
     return out
 
@@ -414,6 +422,44 @@ def _say_money(f: dict, lang: str, coin: bool) -> list[str]:
     return [s]
 
 
+def _say_product(f: dict, agreeing_speak: str, obj: str, lang: str) -> list[str]:
+    """A shop item that is not a medicine or food: what it is and its name. Nothing about expiry or strength."""
+    v = f["value"]
+    if f["level"] == "sure":
+        if agreeing_speak:
+            return [agreeing_speak]
+        return [f"यह {obj} है: {v}।" if lang == "hi" else f"This is {_a(obj)}: {v}." ] if obj else [v]
+    if f["level"] == "probably":
+        return [f"मुझे लगता है यह {v} है, पर मैं पूरी तरह पक्का नहीं हूँ।" if lang == "hi"
+                else f"I think it's {v}, but I'm not fully sure."]
+    return [f"मैं नाम पक्का नहीं पढ़ पाया। शायद: {v}।" if lang == "hi"
+            else f"I couldn't read the name for sure. It might be {v}."]
+
+
+def _a(noun: str) -> str:
+    noun = noun.strip()
+    return ("an " if noun[:1].lower() in "aeiou" else "a ") + noun if noun else noun
+
+
+def which_item(rs: list[dict], lang: str) -> list[str]:
+    """Several different things in the photo and no way to tell which one they mean: the items to ask about.
+    Only when most readings say so; the list comes from one reading, so it does not name the same thing twice."""
+    n = len(rs)
+    if sum(1 for r in rs if r.get("main_clear") is False) * 2 <= n:
+        return []
+    for r in rs:
+        items = [clean(i)[:40] for i in (r.get("items") or []) if isinstance(i, str) and clean(i)]
+        if r.get("main_clear") is False and len(items) >= 2:
+            return items[:3]
+    return []
+
+
+def _ask_which(items: list[str], lang: str) -> str:
+    if lang == "hi":
+        return f"मुझे {', '.join(items[:-1])} और {items[-1]} दिख रहे हैं। इनमें से किसे पढ़ूँ?"
+    return f"I can see {', '.join(items[:-1])} and {items[-1]}. Which one should I read?"
+
+
 def _say_text(f: dict, agreeing_speak: str, lang: str) -> list[str]:
     if f["status"] != "value":
         return ["मुझे यहाँ कुछ लिखा हुआ साफ़ नहीं दिखा।" if lang == "hi" else "I couldn't see any clear writing here."]
@@ -429,7 +475,8 @@ def _say_text(f: dict, agreeing_speak: str, lang: str) -> list[str]:
 
 # ---------------------------------------------------------------- main entry
 def decide(readings: list[dict | None], lang: str = "en", mode: str = "read",
-           searched: bool = False, today: _dt.date | None = None, prior: list | None = None) -> dict:
+           searched: bool = False, today: _dt.date | None = None, prior: list | None = None,
+           allow_ask: bool = False) -> dict:
     """Combine N independent readings into one honest answer."""
     today = today or _dt.date.today()
     lang = "hi" if lang == "hi" else "en"
@@ -439,12 +486,28 @@ def decide(readings: list[dict | None], lang: str = "en", mode: str = "read",
         return {"speak": "माफ़ कीजिए, फ़ोटो समझ नहीं आई। कृपया फिर से कोशिश कीजिए।" if lang == "hi"
                 else "Sorry, I couldn't understand the photo. Please try again.",
                 "detail": "", "hazard": False, "level": "unsure", "confidence": "low", "agree": "0/0",
-                "checks": 0, "kind": "other", "fields": {}, "recheck": [], "photos": 1}
+                "checks": 0, "kind": "other", "fields": {}, "recheck": [], "photos": 1, "object": ""}
 
-    kind = _majority([str(r.get("kind", "")).lower() for r in rs if str(r.get("kind", "")).lower() in KINDS],
-                     "money" if mode == "note" else "other")
+    # Not sure which of several things they mean (and they did not say): ask, politely, instead of guessing.
+    if allow_ask and mode != "note":
+        items = which_item(rs, lang)
+        if items:
+            return {"speak": _ask_which(items, lang), "detail": "", "hazard": False, "level": "ask",
+                    "confidence": "low", "agree": f"0/{n}", "checks": n, "kind": "", "fields": {}, "recheck": [],
+                    "photos": 1, "ask_which": items, "object": ""}
+
+    kinds = [k for k in (str(r.get("kind", "")).lower() for r in rs) if k in KINDS]
+    kind = _majority(kinds, "money" if mode == "note" else "other")
+    # Medicine and food change what Saathi asks for (strength, expiry, "turn it around"), so most readings must agree
+    # that it really is one. An LED pack that 2 of 5 readings called a medicine is read as a product.
+    if kind in ("medicine", "food") and kinds.count(kind) * 2 <= n:
+        rest = [k for k in kinds if k not in ("medicine", "food")]
+        kind = _majority(rest, "product")
+    obj = _majority([clean(r.get("object")).lower()[:40] for r in rs if clean(r.get("object"))], "")
     high = kind in HIGH_STAKES
     fields = {f: _field(f, rs, high) for f in KEY_FIELDS[kind]}
+    if kind == "product" and fields["name"]["status"] != "value":
+        fields = {"text": _field("text", rs, high)}            # no name printed: read its main words instead
     photos = merge_tries(fields, prior) if prior else 1
     valued = [f for f in fields.values() if f["status"] == "value"]
     level = min((f["level"] for f in valued), key=ORDER.get) if valued else "unsure"
@@ -475,6 +538,8 @@ def decide(readings: list[dict | None], lang: str = "en", mode: str = "read",
     elif kind == "money":
         coin = sum(1 for r in rs if re.search(r"coin|सिक्का", str(r.get("speak", "")) + str(r.get("text", "")), re.I)) * 2 > n
         sentences, gaps = _say_money(fields["value"], lang, coin), level != "sure"
+    elif kind == "product" and "name" in fields:
+        sentences, gaps = _say_product(fields["name"], friend_speak, obj, lang), level != "sure"
     else:
         sentences, gaps = _say_text(fields["text"], friend_speak, lang), level != "sure"
 
@@ -496,4 +561,5 @@ def decide(readings: list[dict | None], lang: str = "en", mode: str = "read",
                    for k, f in fields.items()},
         "recheck": recheck_parts(kind, fields, searched),
         "photos": photos,
+        "object": obj,
     }

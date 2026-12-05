@@ -23,11 +23,14 @@ MODE_RULES = {
         "(door, counter, chair, sign). Never say a path is safe or clear unless the whole path is plainly visible."
     ),
     "read": (
-        "Read the most important printed text. For a medicine strip, box or bottle: the medicine name, the "
-        "strength (mg / ml), and the expiry date (EXP); dosage text only if printed. For a sign or paper: its main "
-        "message. If a key field (especially expiry date or strength) is cut off, blurred, glared or missing, "
-        "say exactly which field could not be read and do NOT guess it. Do not give medical advice, dosing "
-        "advice or opinions: only read what is printed."
+        "First work out what the item really is (look at its shape, packaging and printed words), then read what "
+        "matters for THAT item. A medicine (tablets, capsules, syrup, drops, ointment, injection): the medicine name, "
+        "the strength (mg / ml) and the expiry date (EXP). Food or drink: the name and the expiry / best-before date. "
+        "Any other product (a bulb, battery, charger, soap, cosmetic, cleaning product, stationery, toy...): its name "
+        "and the 1-2 most useful printed facts (for example 9 W, 500 ml, size) - never talk about expiry or dosage for "
+        "these. A sign, letter, book or paper: its main message. Many things are NOT medicines: never call something a "
+        "medicine unless it clearly is one. If a key field is cut off, blurred, glared or missing, say exactly which "
+        "and do NOT guess it. Do not give medical advice, dosing advice or opinions: only read what is printed."
     ),
     "note": (
         "Identify the Indian currency note (Rs 10, 20, 50, 100, 200, 500) or coin and say its value. Use the "
@@ -199,19 +202,30 @@ def build_check_prompt(mode: str, question: str, lang: str, views: int = 1, focu
         f"Task: {MODE_RULES[mode]}\n{views_note}{focus_note}"
         "Read ONLY what is printed and clearly visible. Never guess, complete or invent text that is hidden, "
         "blurred, glared or cut off: leave that field empty and list it in \"unclear\".\n"
-        "Return ONLY this JSON object:\n"
+        "Return ONLY this JSON object, filling it in this order (decide what the thing is before anything else):\n"
         "{\n"
-        '  "kind": "medicine" | "money" | "food" | "document" | "sign" | "other",\n'
+        '  "object": what the main item is, 1-5 English words, e.g. "LED bulb pack", "paracetamol strip", '
+        '"biscuit packet", "500 rupee note", "electricity bill",\n'
+        '  "main_clear": true if it is clear which item they mean (only one item, or their question names it, or one item '
+        'clearly fills the photo); false only if two or more different items are equally likely,\n'
+        f'  "items": if main_clear is false, the 2-3 different items they might mean, 1-4 words each, in {lang_rule}; else [],\n'
+        '  "kind": "medicine" ONLY for an actual medicine (tablets, capsules, syrup, drops, ointment, injection - usually '
+        'with a drug name, mg/ml, batch and EXP); "food" for something to eat or drink; "money" for a currency note or '
+        'coin; "product" for any other packaged or shop item (bulbs, batteries, electronics, soap, cosmetics, '
+        'cleaning products, stationery, toys...); "document" for a letter, bill, book or form; "sign" for a sign or '
+        'board; "other" for anything else. If unsure between medicine and something else, do NOT choose medicine,\n'
         '  "name": the medicine or product name exactly as printed, "" if not visible,\n'
-        '  "strength": the strength exactly as printed, e.g. "500 mg" or "5 ml", "" if not visible or not printed,\n'
-        '  "expiry": the expiry / use-before date exactly as printed, e.g. "03/2027", "" if not visible,\n'
+        '  "strength": for a medicine only, the strength exactly as printed, e.g. "500 mg" or "5 ml"; else "",\n'
+        '  "expiry": for a medicine or food only, the expiry / use-before date exactly as printed, e.g. "03/2027"; '
+        'else "",\n'
         '  "value": for a currency note or coin, its value in rupees as digits, e.g. "500"; else "",\n'
         '  "text": the most important printed words, at most 20 words, "" if none,\n'
         '  "unclear": list of fields that ARE on the item but you could not read with certainty '
         '(any of "name", "strength", "expiry", "value", "text"),\n'
         '  "reason": the main problem if anything was unclear: "none", "glare", "blur", "cut_off", "dark", '
         '"small_print", "folded" or "other",\n'
-        f'  "speak": a short answer to the question in {lang_rule}, at most 25 words, stating only what you can see,\n'
+        f'  "speak": a short answer to the question in {lang_rule}, at most 25 words, stating only what you can see; '
+        'for anything that is not a medicine or food, say what it is and what it says, nothing about expiry,\n'
         f'  "detail": other useful printed details in {lang_rule}, at most 40 words, "" if none\n'
         "}"
     )
@@ -220,7 +234,10 @@ def build_check_prompt(mode: str, question: str, lang: str, views: int = 1, focu
 CHECK_SCHEMA = {
     "type": "OBJECT",
     "properties": {
-        "kind": {"type": "STRING", "enum": ["medicine", "money", "food", "document", "sign", "other"]},
+        "object": {"type": "STRING"},
+        "main_clear": {"type": "BOOLEAN"},
+        "items": {"type": "ARRAY", "items": {"type": "STRING"}},
+        "kind": {"type": "STRING", "enum": ["medicine", "money", "food", "product", "document", "sign", "other"]},
         "name": {"type": "STRING"},
         "strength": {"type": "STRING"},
         "expiry": {"type": "STRING"},
@@ -231,7 +248,11 @@ CHECK_SCHEMA = {
         "speak": {"type": "STRING"},
         "detail": {"type": "STRING"},
     },
-    "required": ["kind", "name", "strength", "expiry", "value", "text", "unclear", "reason", "speak", "detail"],
+    "required": ["object", "main_clear", "items", "kind", "name", "strength", "expiry", "value", "text", "unclear",
+                 "reason", "speak", "detail"],
+    # Gemini writes the fields in this order: deciding what the thing IS comes before calling it a medicine.
+    "propertyOrdering": ["object", "main_clear", "items", "kind", "name", "strength", "expiry", "value", "text",
+                         "unclear", "reason", "speak", "detail"],
 }
 
 
@@ -250,6 +271,10 @@ def build_scout_prompt(target: str, focus: str, seen: str = "") -> str:
         "Reply ONLY with JSON:\n"
         '"found": true if that thing, or something that could be it, is at least partly in the frame.\n'
         '"object": the main object in the frame, 1-4 English words ("nothing clear" if none).\n'
+        '"kind": what that object really is: "medicine" ONLY for an actual medicine (tablets, capsules, syrup, drops, '
+        'ointment); "food" for something to eat or drink; "money"; "product" for any other packaged or shop item '
+        '(bulb, battery, charger, soap, cosmetic...); "document"; "sign"; "other". Not sure between medicine and '
+        'something else: not medicine.\n'
         '"match": "yes" if the object is the kind of thing they want, "no" if it is clearly something else, else "unsure".\n'
         '"horizontal": where the object\'s centre is: "left" (left third of the frame), "center", "right" (right third), or "none".\n'
         '"vertical": "top" (top third), "middle", "bottom", or "none".\n'
@@ -271,6 +296,7 @@ SCOUT_SCHEMA = {
     "properties": {
         "found": {"type": "BOOLEAN"},
         "object": {"type": "STRING"},
+        "kind": {"type": "STRING", "enum": ["medicine", "food", "money", "product", "document", "sign", "other"]},
         "match": {"type": "STRING", "enum": ["yes", "no", "unsure"]},
         "horizontal": {"type": "STRING", "enum": ["left", "center", "right", "none"]},
         "vertical": {"type": "STRING", "enum": ["top", "middle", "bottom", "none"]},
@@ -308,6 +334,7 @@ def clean_scout(raw: dict | None) -> dict:
     out = {
         "found": found,
         "object": str(raw.get("object") or "").strip()[:40] or ("nothing clear" if not found else "something"),
+        "kind": pick("kind", ("medicine", "food", "money", "product", "document", "sign", "other"), ""),
         "match": pick("match", ("yes", "no", "unsure"), "unsure"),
         "horizontal": pick("horizontal", ("left", "center", "right", "none"), "none" if not found else "center"),
         "vertical": pick("vertical", ("top", "middle", "bottom", "none"), "none" if not found else "middle"),
@@ -318,5 +345,5 @@ def clean_scout(raw: dict | None) -> dict:
         "box": _clean_box(raw.get("box")) if found else [],
     }
     if not found:
-        out.update(match="unsure", parts=[], text="")
+        out.update(match="unsure", parts=[], text="", kind="")
     return out

@@ -50,7 +50,7 @@ CHECK_WAIT = float(os.getenv("CHECK_WAIT", "7"))                     # after thi
 SCOUT_MODELS = [m.strip() for m in os.getenv("SCOUT_MODEL", ",".join(GEMINI_MODELS)).split(",") if m.strip()]
 SCOUT_THINKING = os.getenv("SCOUT_THINKING", "minimal").strip().lower()
 SCOUT_TIMEOUT = float(os.getenv("SCOUT_TIMEOUT", "6"))
-SCOUT_PER_MIN = int(os.getenv("SCOUT_LIMIT_PER_MIN", "60"))
+SCOUT_PER_MIN = int(os.getenv("SCOUT_LIMIT_PER_MIN", "90"))   # the Guide looks about every 0.8 s
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
@@ -405,6 +405,7 @@ async def ask(
     searched: int = Form(0),      # guided mode: 1 = the user turned the item all around
     focus: str = Form(""),        # guided mode: what they want read, e.g. "the expiry date"
     prior: str = Form(""),        # a retry after "not sure": JSON list of the earlier tries' fields (other photos)
+    noask: int = Form(0),         # 1 = do not ask "which one?" (they already chose, or the Guide knows the target)
 ):
     if _rate_limited(_client_ip(request)):
         return JSONResponse({"error": "rate_limited", "message": "Too many requests, wait a moment."}, status_code=429)
@@ -467,18 +468,28 @@ async def ask(
 
     ms = round((time.perf_counter() - t0) * 1000)
     if use_checks:
-        result = decide(readings, reply_lang, mode=mode, searched=bool(searched), prior=_parse_prior(prior))
+        result = decide(readings, reply_lang, mode=mode, searched=bool(searched), prior=_parse_prior(prior),
+                        allow_ask=not noask and not views_n_gt1(views) and not prior)
         answer = clean_answer({"speak": result["speak"], "detail": result["detail"], "confidence": result["confidence"],
                                "hazard": result["hazard"]}, version, reply_lang)
-        answer.update({k: result[k] for k in ("level", "agree", "checks", "kind", "fields", "recheck", "photos")})
+        answer.update({k: result[k] for k in ("level", "agree", "checks", "kind", "fields", "recheck", "photos", "object")})
+        if result.get("ask_which"):
+            answer["ask_which"] = result["ask_which"]
     else:
         answer = clean_answer(raw, version, reply_lang)
         answer.update(level=("sure" if answer["confidence"] == "high" else "unsure") if version == "B" else None,
-                      agree="", checks=1, kind="", fields={}, recheck=[], photos=1)
+                      agree="", checks=1, kind="", fields={}, recheck=[], photos=1, object="")
     log.info("ask mode=%s ver=%s lang=%s level=%s agree=%s hazard=%s model=%s %dms img=%dKB views=%d",
              mode, version, answer["lang"], answer["level"], answer["agree"], answer["hazard"], model, ms,
              len(jpeg) // 1024, views)
     return JSONResponse(answer, headers={"X-Model": model, "X-Model-Ms": str(ms), "Cache-Control": "no-store"})
+
+
+def views_n_gt1(views) -> bool:
+    try:
+        return int(views or 1) > 1
+    except (TypeError, ValueError):
+        return False
 
 
 def _parse_prior(raw: str) -> list:
