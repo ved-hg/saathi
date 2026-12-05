@@ -238,10 +238,40 @@ the server combines them (`merge_tries` in `app/consensus.py`):
 
 **Quota:** every answer in Read/Money is 5 AI requests, and the Guide adds about one request every second (`SCOUT_LIMIT_PER_MIN`, default 90). The free Gemini tier has per-minute limits. If you see "AI is busy" often, set `CHECKS=3` and/or raise the scout gap (`SCOUT_GAP` at the top of the Guide section in `static/app.js`). The server already moves to the next model when one is busy.
 
+## 3b. Email to the caretaker (Levels 2 and 3)
+
+In Level 2 (about 80%) and Level 3 (completely blind), Saathi emails the caretaker by itself in five situations, then
+says *"I've emailed your caretaker."* Level 1 sends nothing.
+
+| # | Situation | Photo attached |
+|---|---|---|
+| 1 | Still not sure after 3 tries (medicine, food, money) | yes |
+| 2 | An expired medicine or food | yes |
+| 3 | Help asked for: the help strip held, or "call my helper" | no |
+| 4 | They say "email my caretaker" / "send this to my helper" / "सहायक को भेजो" | yes (last photo and what was read) |
+| 5 | Saathi failed 3 times within 5 minutes (no internet, AI busy, timeout); with no internet it waits until back online | no |
+
+- **Who gets it:** only the address set on the server (`CARETAKER_EMAIL`). The phone cannot choose the recipient, so the
+  public app cannot be used to email anyone else.
+- **Limits:** one email per situation every 10 minutes (situation 4: every minute), at most 40 a day.
+- **Sending:** Brevo's email API over HTTPS (Render's free plan blocks SMTP). Free plan: 300 emails a day. With a Gmail
+  sender, Brevo shows a substitute sender address; ask the caretaker to mark the first email "Not spam".
+- **Not an emergency service**, and it only works while Saathi is open.
+
+**Set-up (Render → the saathi service → Environment), never in the code:**
+
+| Variable | Value |
+|---|---|
+| `BREVO_API_KEY` | the Brevo API key |
+| `CARETAKER_EMAIL` | the caretaker's email (comma-separated for more than one) |
+| `ALERT_FROM` | optional; default = the first active sender in the Brevo account |
+
+`/health` then shows `"email": "ready"`. Code: `app/alerts.py` (server), `alertCaretaker` in `static/app.js` (phone).
+
 ## 3c. Recommended next: helper alerts (not built)
 
-When Saathi is still not sure after 3 tries on a medicine, food or money, it could send the photo to the helper by
-itself and read their reply aloud. We did not build this; it is our main recommendation for future work.
+Email (3b) tells the caretaker; the next step is a two-way loop: send the photo to the helper and read their reply
+aloud. We did not build this; it is our main recommendation for future work.
 
 - **How:** a Telegram bot. It is free, can send the photo automatically and can receive the helper's reply. The helper
   taps "Start" once on a link from Saathi; the user agrees once ("When I'm not sure, should I send the photo to your
