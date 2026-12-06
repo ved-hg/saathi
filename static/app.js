@@ -657,42 +657,43 @@ const GP = {
          hi: ["मैं किस चीज़ को ढूँढने में मदद करूँ? आप कह सकते हैं: दवा का पत्ता, बोतल, नोट, या बोर्ड। या स्क्रीन पर चुन लीजिए।"] },
   again: { en: ["Sorry, I didn't catch that. Please choose on the screen, or press Speak and tell me."],
            hi: ["माफ़ कीजिए, सुनाई नहीं दिया। स्क्रीन पर चुन लीजिए, या Speak दबाकर बताइए।"] },
-  start: { en: ["Okay, let's find {t} together. Move the phone slowly. I'll tell you which way. A small buzz means you're getting closer, and a long buzz means hold still."],
-           hi: ["ठीक है, चलिए साथ में {t} ढूँढते हैं। फ़ोन धीरे-धीरे घुमाइए, मैं बताऊँगा किधर। हल्का कंपन मतलब आप पास आ रहे हैं, और लंबा कंपन मतलब रुक जाइए।"] },
+  // Short on purpose: Saathi is already looking while this is said.
+  start: { en: ["Okay, let's find {t}. Move the phone slowly. A long buzz means hold still."],
+           hi: ["ठीक है, {t} ढूँढते हैं। फ़ोन धीरे-धीरे घुमाइए। लंबा कंपन मतलब रुक जाइए।"] },
   ask3: { en: ["What would you like me to help you find? Just tell me: my medicine strip, a bottle, a note, a food packet, a sign, or a letter."],
           hi: ["मैं किस चीज़ को ढूँढने में मदद करूँ? बस बताइए: दवा का पत्ता, बोतल, नोट, खाने का पैकेट, बोर्ड, या चिट्ठी।"] },
   again3: { en: ["Sorry, I didn't catch that. Please tell me again."], hi: ["माफ़ कीजिए, सुनाई नहीं दिया। फिर से बताइए।"] },
   seen: { en: ["I can see it."], hi: ["दिख गया।"] },
-  notfound: { en: ["I can't see it yet. Could you hold it a little higher, in front of the phone?", "Still looking. Try holding it about one hand-length from the phone."],
-              hi: ["अभी दिख नहीं रहा। क्या आप उसे फ़ोन के सामने थोड़ा ऊपर पकड़ेंगे?", "अभी ढूँढ रहा हूँ। उसे फ़ोन से लगभग एक हथेली दूर पकड़िए।"] },
+  notfound: { en: ["I can't see it yet. Move the phone slowly around.", "Still looking. Keep moving slowly."],
+              hi: ["अभी दिख नहीं रहा। फ़ोन धीरे-धीरे इधर-उधर घुमाइए।", "अभी ढूँढ रहा हूँ। धीरे-धीरे घुमाते रहिए।"] },
   // Directions are short so they arrive while still true. Big = far off; S = small correction.
-  left: { en: ["Move the phone to the left.", "Further left."], hi: ["फ़ोन बाएँ ले जाइए।", "और बाएँ।"] },
+  left: { en: ["Move the phone left.", "Further left."], hi: ["फ़ोन बाएँ ले जाइए।", "और बाएँ।"] },
   leftS: { en: ["A little left.", "Just a bit left."], hi: ["थोड़ा बाएँ।", "बस थोड़ा बाएँ।"] },
-  right: { en: ["Move the phone to the right.", "Further right."], hi: ["फ़ोन दाएँ ले जाइए।", "और दाएँ।"] },
+  right: { en: ["Move the phone right.", "Further right."], hi: ["फ़ोन दाएँ ले जाइए।", "और दाएँ।"] },
   rightS: { en: ["A little right.", "Just a bit right."], hi: ["थोड़ा दाएँ।", "बस थोड़ा दाएँ।"] },
   up: { en: ["Move the phone up.", "Further up."], hi: ["फ़ोन ऊपर कीजिए।", "और ऊपर।"] },
   upS: { en: ["A little up.", "Just a bit up."], hi: ["थोड़ा ऊपर।", "बस थोड़ा ऊपर।"] },
   down: { en: ["Move the phone down.", "Further down."], hi: ["फ़ोन नीचे कीजिए।", "और नीचे।"] },
   downS: { en: ["A little down.", "Just a bit down."], hi: ["थोड़ा नीचे।", "बस थोड़ा नीचे।"] },
-  closer: { en: ["Bring it much closer to the phone.", "Closer still."], hi: ["उसे फ़ोन के काफ़ी पास लाइए।", "और पास।"] },
+  closer: { en: ["Move much closer.", "Closer still."], hi: ["काफ़ी पास लाइए।", "और पास।"] },
   closerS: { en: ["A little closer.", "Just a bit closer."], hi: ["थोड़ा पास।", "बस थोड़ा और पास।"] },
-  back: { en: ["Move it back a little. It's too close to focus."], hi: ["थोड़ा दूर कीजिए, अभी बहुत पास है।"] },
-  backS: { en: ["Move it back a little. It's too close to focus."], hi: ["थोड़ा दूर कीजिए, अभी बहुत पास है।"] },
+  back: { en: ["A little further away. It's too close."], hi: ["थोड़ा दूर कीजिए, अभी बहुत पास है।"] },
+  backS: { en: ["A little further away."], hi: ["थोड़ा दूर कीजिए।"] },
   ontarget: { en: ["That's it. Hold still."], hi: ["बस, ऐसे ही रोकिए।"] },
   dark: { en: ["It's a bit dark here. Could we try near a light?"], hi: ["यहाँ थोड़ा अँधेरा है। क्या रोशनी के पास चल सकते हैं?"] },
   lightOn: { en: ["It's dark, so I've turned on the phone's light."], hi: ["अँधेरा है, इसलिए मैंने फ़ोन की लाइट जला दी है।"] },
   lightGlare: { en: ["The light is making a shine, so I've turned it off. Please tilt it a little."],
                 hi: ["लाइट से चमक आ रही है, इसलिए मैंने उसे बंद कर दिया। इसे थोड़ा तिरछा कीजिए।"] },
   glare: { en: ["There's a shine on it. Please tilt it slightly away from the light."], hi: ["उस पर चमक है। रोशनी से थोड़ा तिरछा कीजिए।"] },
-  steady: { en: ["Lovely, just hold it still for a moment.", "That's good. Hold it there, please."], hi: ["बहुत बढ़िया, बस एक पल स्थिर रखिए।", "ठीक है, बस ऐसे ही पकड़े रहिए।"] },
+  steady: { en: ["Good. Hold still.", "That's good. Hold it there."], hi: ["बढ़िया, बस रुकिए।", "ठीक है, ऐसे ही पकड़े रहिए।"] },
   unfold: { en: ["It looks folded. Could you open it out flat?"], hi: ["यह मुड़ा हुआ लगता है। क्या इसे सीधा खोल देंगे?"] },
   rotate: { en: ["Now please turn it slowly, a little at a time."], hi: ["अब इसे धीरे-धीरे, थोड़ा-थोड़ा घुमाइए।"] },
   flip: { en: ["Please turn it over to the other side."], hi: ["कृपया इसे पलटकर दूसरी तरफ़ दिखाइए।"] },
   rotateFor: { en: ["I can read the {have}. Now please turn it slowly so I can find the {need}.", "Keep turning slowly, please. I'm looking for the {need}."],
                hi: ["{have} पढ़ लिया। अब धीरे-धीरे घुमाइए ताकि {need} भी दिख जाए।", "धीरे-धीरे घुमाते रहिए। मैं {need} ढूँढ रहा हूँ।"] },
   flipFor: { en: ["I can read the {have}. Please turn it over so I can find the {need}."], hi: ["{have} पढ़ लिया। कृपया इसे पलटिए ताकि {need} भी दिख जाए।"] },
-  wrong: { en: ["This looks like {obj}, not {t}. If it is the right one, just tap the screen and I'll read it."],
-           hi: ["यह {obj} लगता है, {t} नहीं। अगर यही सही है, तो स्क्रीन पर टैप कीजिए, मैं पढ़ दूँगा।"] },
+  wrong: { en: ["That looks like {obj}, not {t}. Keep moving, or tap to read it.", "That's {obj}. Keep looking."],
+           hi: ["यह {obj} लगता है, {t} नहीं। घुमाते रहिए, या पढ़वाने के लिए टैप कीजिए।", "यह {obj} है। ढूँढते रहिए।"] },
   slow: { en: ["Take your time, I'm still looking. You can tap the screen any time and I'll read whatever is in front of the camera."],
           hi: ["आराम से, मैं अभी देख रहा हूँ। आप कभी भी स्क्रीन पर टैप करें, जो सामने है मैं वही पढ़ दूँगा।"] },
   soundsOnly: { en: ["I can't reach the internet well right now, so I'll guide you with sounds, and take the photo when it looks clear."],
@@ -747,16 +748,16 @@ function withArticle(obj) { return G.lang === "hi" ? obj : (/^[aeiou]/i.test(obj
 // Speak a guidance line: gently, never on top of another, and not the same line again too soon.
 function gsay(key, vars, force, prefix) {
   const now = performance.now();
-  // Gentle, not chatty: the same direction is repeated only after 3.5 s (other lines after 6 s), however often the
+  // Gentle, not chatty: the same direction is repeated only after 2.5 s (other lines after 5 s), however often the
   // camera looks. A new, different instruction is never held back by the previous one.
   const dirKey = /^(left|right|up|down|closer|back)S?$/.test(key);
-  const gap = key === G.saidKey ? (dirKey ? 3500 : 6000) : 600;
+  const gap = key === G.saidKey ? (dirKey ? 2500 : 5000) : 500;
   if (!force && (G.talking || now - G.saidAt < gap)) return Promise.resolve();
   G.saidKey = key; G.saidAt = now;
   const text = (prefix ? prefix + " " : "") + phrase(key, vars);
   show(text, G.lang === "hi" ? "गाइड" : "Guide", null, true);
   G.talking = true;
-  return sayP(text, 1.08).then(() => { G.talking = false; G.saidAt = performance.now(); });   // short directions a touch quicker
+  return sayP(text, 1.15).then(() => { G.talking = false; G.saidAt = performance.now(); });   // short directions a touch quicker
 }
 
 function paintGuide() {
@@ -778,7 +779,7 @@ async function guideStart(fromQuestion, retry) {
     pan: 0, prevScore: 0, wasOnTarget: false, seenOnce: false, override: false, lostN: 0, wrongN: 0, darkN: 0, okN: 0, noNew: 0,
     fails: 0, scoutDown: false, gap: SCOUT_GAP, scoutN: 0, startedAt: performance.now(), collectAt: 0, saidAt: 0, saidKey: "",
     talking: false, slowSaid: false, timers: [], askN: 0, retry: false, minSize: 0, lightAuto: false, lightGlare: false, glareN: 0,
-    prevClose: null, kinds: [], kindLearned: "",
+    prevClose: null, kinds: [], kindLearned: "", intro: false,
   });
   stopSpeech(); paintGuide(); SaathiGuide.buzz("tap");
   if (!cameraAlive()) await startCamera();
@@ -816,11 +817,14 @@ function setTarget(q, kindOverride) {
                      stage: "search", startedAt: performance.now() });
   setMode(k.mode);
   paintGuide();
+  // Start looking straight away; while the opening line is spoken, looks only update the touch (handleScout).
+  G.intro = true;
   gsay("start", { t: k[G.lang] || k.en }, true).then(() => {
-    if (!G.on) return;
-    tickLoop();
-    scoutLoop();
+    G.intro = false;
+    if (G.on && (G.stage === "search" || G.stage === "collect") && G.need.length && G.need.every(p => G.have.has(p))) guideFinish("ready");
   });
+  tickLoop();
+  scoutLoop();
 }
 
 function guideHeard(q) {
@@ -960,6 +964,7 @@ function guideQuality() {
   return Math.max(0, Math.min(1, 0.6 * (fresh ? scoutScore(G.last) : 0.25) + 0.4 * lq));
 }
 function tickLoop() {
+  clearTimeout(G.tickT);
   if (!G.on || G.stage === "checking") return;
   const q = guideQuality();
   const talking = G.talking || ("speechSynthesis" in window && speechSynthesis.speaking);
@@ -983,16 +988,18 @@ function snap() {
   return Promise.all([blob(c, 0.85), blob(s, 0.7)]).then(([hi, lo]) => ({ hi, lo }));
 }
 async function scoutLoop() {
-  while (G.on && (G.stage === "search" || G.stage === "collect")) {
+  const me = G.scoutLoopN = (G.scoutLoopN || 0) + 1;     // a newer loop (new target, new guide) replaces this one
+  const mine = () => G.on && G.scoutLoopN === me && G.stage !== "checking";
+  while (mine() && (G.stage === "search" || G.stage === "collect")) {
     const t0 = performance.now();
     // Look often (about every 0.8 s) so "getting closer" is felt quickly. Speaking is throttled separately (gsay), and a
     // look that lands while a hint is still being spoken only updates the vibration, not the words (see handleScout).
     for (let w = 0; G.on && S.listening && w < 8000; w += 100) await sleep(100);
     for (let k = 0; k < 3 && G.local && G.local.moving; k++) await sleep(100);
-    if (!G.on || G.stage === "checking") return;
+    if (!mine()) return;
     await scoutOnce();
-    if (!G.on || G.stage === "checking") return;
-    await sleep(Math.max(150, G.gap - (performance.now() - t0)));
+    if (!mine()) return;
+    await sleep(Math.max(100, G.gap - (performance.now() - t0)));
   }
 }
 async function scoutOnce() {
@@ -1035,12 +1042,13 @@ function handleScout(r, hi, L) {
   G.pan = st.dir === "left" || st.dir === "right" ? Math.max(-0.9, Math.min(0.9, (st.dx || 0) * 2.4)) : 0;
   const score = scoutScore(r);
   if (!r.found) {
-    if (++G.lostN >= 2) gsay("notfound");
+    if (++G.lostN >= 2 && !G.intro) gsay("notfound");
     G.prevScore = score; G.wasOnTarget = false; G.prevClose = null; return;
   }
   G.lostN = 0;
   const k = KIND[G.kind] || KIND.other;
   if (r.match === "no" && !G.override) {
+    if (G.intro) { G.prevScore = score; G.prevClose = null; return; }   // let the opening line finish
     if (++G.wrongN === 1 || G.wrongN % 4 === 0) {
       SaathiGuide.chime("wrong");
       gsay("wrong", { obj: withArticle(r.object), t: k[G.lang] || k.en }, true);
@@ -1049,8 +1057,6 @@ function handleScout(r, hi, L) {
   }
   G.wrongN = 0;
   learnKind(r);
-  let prefix = "";
-  if (!G.seenOnce) { G.seenOnce = true; SaathiGuide.chime("found"); prefix = phrase("seen"); }
 
   // Keep this frame if it shows a part we still need, and the phone was steady when it was taken.
   const steady = !L || (!L.moving && !L.blurry);
@@ -1076,11 +1082,13 @@ function handleScout(r, hi, L) {
   }
   G.wasOnTarget = posOk; G.prevScore = score; G.prevClose = close;
 
-  if (G.need.every(p => G.have.has(p))) { guideFinish("ready"); return; }
-  if (G.stage === "collect" && (G.noNew >= 5 || performance.now() - G.collectAt > 30000)) { guideFinish("searched"); return; }
+  if (G.need.every(p => G.have.has(p))) { if (!G.intro) guideFinish("ready"); return; }
+  if (G.stage === "collect" && (G.noNew >= 4 || performance.now() - G.collectAt > 20000)) { guideFinish("searched"); return; }
   // This look was taken while the last hint was still being spoken: the person has not had time to act on it yet,
   // so it only updated the touch above. The words wait for the next look.
-  if (G.talking || performance.now() - G.saidAt < 400) return;
+  if (G.talking || performance.now() - G.saidAt < 250) return;
+  let prefix = "";
+  if (!G.seenOnce) { G.seenOnce = true; SaathiGuide.chime("found"); prefix = phrase("seen"); }
 
   if (!posOk) {
     gsay(st.big ? st.dir : st.dir + "S", null, !!prefix, prefix);
@@ -1298,13 +1306,16 @@ function chooseLevel(lv, byDefault) {
   $("#levelPick").hidden = true;
   applyLevel(lv, true, byDefault);
 }
-// fresh = first open: speech only works after a touch, so the first screen is one big "tap anywhere to start".
+// Every open starts here: three big bands (top = level 1, middle = 2, bottom = 3), so the level is always chosen, never
+// carried over by surprise. Speech only works after a touch, so on opening "Say it" asks by voice; from the Level
+// button (or "change level") the voice question starts by itself.
 function showPicker(fresh) {
   if (G.on) guideStop(false);
   if (S.listening) stopListening();
   stopSpeech();
   $("#levelPick").hidden = false; $("#lpStart").hidden = !fresh;
-  if (fresh) $("#lpStart").focus(); else askLevelByVoice();
+  document.querySelectorAll("#levelPick [data-lv]").forEach(b => b.classList.toggle("last", +b.dataset.lv === S.lv));
+  if (fresh) { const b = document.querySelector(`#levelPick [data-lv="${S.lv || 3}"]`); if (b) b.focus(); } else askLevelByVoice();
 }
 $("#lpStart").addEventListener("click", () => { $("#lpStart").hidden = true; askLevelByVoice(); });
 document.querySelectorAll("#levelPick [data-lv]").forEach(b => b.addEventListener("click", () => chooseLevel(+b.dataset.lv)));
@@ -1313,8 +1324,7 @@ document.querySelectorAll("[data-lvset]").forEach(b => b.addEventListener("click
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add("nosr");   // level 3 then keeps the big buttons for the guide
 const urlLv = +(new URLSearchParams(location.search).get("level") || 0);   // a helper can set it up with ?level=3
 if ([1, 2, 3].includes(urlLv)) applyLevel(urlLv, false);
-else if (S.lv) applyLevel(S.lv, false);
-else { document.body.classList.add("lv1"); showPicker(true); }
+else { if (S.lv) applyLevel(S.lv, false); else document.body.classList.add("lv1"); showPicker(true); }
 
 paintCond();
 })();

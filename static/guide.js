@@ -160,8 +160,8 @@ const SaathiGuide = (() => {
     if (Math.abs(dx) > 0.26) { dir = dx < 0 ? "left" : "right"; big = true; }
     else if (Math.abs(dy) > 0.28) { dir = dy < 0 ? "up" : "down"; big = true; }
     else if (tooClose) dir = "back";
-    else if (Math.abs(dx) > 0.13) dir = dx < 0 ? "left" : "right";
-    else if (Math.abs(dy) > 0.15) dir = dy < 0 ? "up" : "down";
+    else if (Math.abs(dx) > 0.16) dir = dx < 0 ? "left" : "right";   // a little off-centre is fine: the photo is
+    else if (Math.abs(dy) > 0.18) dir = dy < 0 ? "up" : "down";      // full size, so fewer tiny corrections
     else if (tooFar) { dir = "closer"; big = size !== null && size < 0.18; }
     return { dir, big, posOk: !dir, dx, dy, size, hasBox };
   }

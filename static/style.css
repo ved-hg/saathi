@@ -102,11 +102,12 @@ body.guiding .card{border-width:3px}
 #levelPick [data-lv="2"] b{font-size:36px}
 #levelPick [data-lv="3"]{background:#1f5fae;color:#fff}
 #levelPick [data-lv="3"] b{font-size:36px}
-.lp-q{position:absolute;top:0;left:0;right:0;z-index:1;text-align:center;font-size:22px;font-weight:700;padding:max(14px,env(safe-area-inset-top)) 10px 0;color:#111;pointer-events:none}
+.lp-q{position:absolute;top:0;left:0;right:0;z-index:1;text-align:left;font-size:22px;font-weight:700;padding:max(14px,env(safe-area-inset-top)) 128px 0 18px;color:#111;pointer-events:none;margin:0}
 .lp-q span{display:block;font-size:18px;font-weight:400;color:#555}
-#lpStart{position:absolute;inset:0;z-index:2;background:#1f5fae;color:#fff}
-#lpStart[hidden]{display:none}
-#lpStart b{font-size:38px}
+#levelPick #lpStart{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:2;flex-direction:row;gap:6px;padding:10px 16px;border:0;border-radius:999px;background:#1f5fae;color:#fff;font-size:18px;font-weight:700}
+#levelPick #lpStart span{font-size:15px}
+#lpStart[hidden],.nosr #lpStart{display:none!important}
+#levelPick [data-lv].last b::after{content:" · last time";font-weight:400;font-size:.6em;opacity:.7}
 
 /* Level 2 keeps Level 1's black text on white, one step bigger: larger text, taller buttons, thicker borders. */
 body.lv2 .mark{font-size:30px}
