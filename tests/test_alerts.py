@@ -61,3 +61,62 @@ def test_not_set_up_and_unknown():
 def test_recipient_only_from_the_server_and_well_formed():
     os.environ["CARETAKER_EMAIL"] = "a@x.com, not-an-email , b@y.org"
     assert alerts.recipients() == ["a@x.com", "b@y.org"]
+
+
+class _Resp:
+    def __init__(self, status, body):
+        self.status_code, self._body = status, body
+        self.text = str(body)
+
+    def json(self):
+        return self._body
+
+
+class _FakeBrevo:
+    """Stands in for Brevo: answers the sender lookup and the send with the given replies."""
+    def __init__(self, senders, sent=(201, {"messageId": "x"})):
+        self.senders, self.sent, self.calls = senders, sent, []
+
+    async def get(self, url, headers=None):
+        self.calls.append(("GET", url)); return _Resp(*self.senders)
+
+    async def post(self, url, json=None, headers=None):
+        self.calls.append(("POST", url)); return _Resp(*self.sent)
+
+
+def _live():
+    os.environ.pop("ALERT_DRY_RUN", None); os.environ.pop("ALERT_FROM", None)
+    os.environ["BREVO_API_KEY"] = "test-key"
+    alerts._sender.clear(); alerts._state.update(status="", reason="", at=0.0)
+
+
+def test_key_that_cannot_list_senders_sends_as_the_caretaker():
+    _live()                                   # a Brevo key restricted to "Transactional email": /senders -> 403
+    http = _FakeBrevo((403, {"code": "permission_denied", "message": "Key not authorized for this endpoint"}))
+    assert asyncio.run(alerts.send(http, "asked", "It's Dolo 650.", 3, b"jpg", "9.9.9.9")) == (200, {"ok": True})
+    assert ("POST", alerts.BREVO_SEND) in http.calls and alerts._sender["email"] == "carer@example.com"
+    assert asyncio.run(alerts.check(http)) == {"email": "ready"}
+
+
+def test_brevo_refusal_is_explained_and_not_counted():
+    _live()
+    http = _FakeBrevo((403, {"message": "no"}), sent=(400, {"code": "invalid_parameter", "message": "sender is not valid"}))
+    st, body = asyncio.run(alerts.send(http, "asked", "", 3, b"jpg", "9.9.9.9"))
+    assert (st, body["error"]) == (502, "send_failed")
+    assert not alerts._last and sum(alerts._day.values()) == 0          # a retry is not "too soon"
+    assert "sender is not valid" in alerts._state["reason"] and "test-key" not in alerts._state["reason"]
+    os.environ["CARETAKER_EMAIL"] = ""                                   # nobody to fall back to: explained on /health
+    http = _FakeBrevo((403, {"message": "unrecognised IP address 1.2.3.4"}))
+    os.environ["CARETAKER_EMAIL"] = "carer@example.com"
+    alerts._sender.clear(); alerts._state["at"] = 0.0
+    http.senders = (500, {"message": "Brevo is down"})
+    chk = asyncio.run(alerts.check(http))
+    assert chk["email"] == "blocked" and "500" in chk["email_problem"] and "Brevo is down" in chk["email_problem"]
+
+
+def test_once_brevo_is_fixed_the_email_goes():
+    _live()
+    http = _FakeBrevo((200, {"senders": [{"email": "team@example.com", "active": True}]}))
+    assert asyncio.run(alerts.check(http, force=True)) == {"email": "ready"}
+    assert asyncio.run(alerts.send(http, "asked", "It's Dolo 650.", 3, b"jpg", "9.9.9.9")) == (200, {"ok": True})
+    assert ("POST", alerts.BREVO_SEND) in http.calls
