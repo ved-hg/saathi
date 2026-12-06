@@ -61,10 +61,12 @@ Free Render servers sleep after 15 minutes idle; the first open then takes about
 | **Guide** (Version B) | Press **Guide** (or say "help me find my medicine"). Say or pick what to find. Follow the soft words (a small buzz = closer). Tap any time to read straight away. Press **Stop** to stop |
 | Sounds (Version B) | 1 beep = sure. 2 beeps = probably. 1 low long tone = not sure, with a retake tip |
 
-### Vision levels (chosen by voice)
+### Vision levels (chosen every time Saathi opens)
 
-On first open the whole screen says "Tap anywhere to start" (phones only allow speech after a touch). Saathi then asks
-**"How much of your sight have you lost?"** and listens. The answer picks the level straight away, no buttons needed:
+Every open starts on **"Choose your level"**: three big bands, **top = Level 1, middle = Level 2, bottom = Level 3**
+(the last one used is marked "last time"). One touch picks the level, so it is never carried over by surprise. To
+choose by voice instead, tap **Say it** (top right; phones only allow speech after a touch). Saathi then asks
+**"How much of your sight have you lost?"** and listens. The answer picks the level straight away:
 
 | Say (English / Hindi) | Level |
 |---|---|
