@@ -3,7 +3,8 @@
 Set only on the server (Render -> Environment), never in the code or on the phone:
   BREVO_API_KEY    the Brevo key (brevo.com -> SMTP & API -> API keys)
   CARETAKER_EMAIL  who receives the emails (comma-separated for more than one)
-  ALERT_FROM       optional sender address; default: the first active sender in the Brevo account
+  ALERT_FROM       optional sender address; default: the first active sender in the Brevo account (a key that may
+                   only send emails cannot list senders: then the first CARETAKER_EMAIL is used as the sender)
   ALERT_DRY_RUN=1  tests: build the email but do not send it (kept in SENT)
 
 The phone cannot choose the recipient, so the public app cannot be used to email anyone else, and every situation
@@ -108,20 +109,71 @@ def _allowed(kind: str, who: str, now: float) -> str:
     return ""
 
 
+# What the last talk with Brevo said: "" = not checked yet, "ready", or the reason it failed (shown on /health).
+_state = {"status": "", "reason": "", "at": 0.0}
+
+
+def _brevo_reason(r) -> str:
+    """Brevo's own words for a refusal, short (never contains the key)."""
+    try:
+        j = r.json()
+        msg = str(j.get("message") or j.get("code") or "")
+    except Exception:
+        msg = r.text or ""
+    return re.sub(r"\s+", " ", msg).strip()[:240]
+
+
 async def _from_address(http, key: str) -> str:
     """The sender: ALERT_FROM, else the first active sender in the Brevo account (found once, then remembered)."""
     if _env("ALERT_FROM"):
         return _env("ALERT_FROM")
     if _sender.get("email"):
         return _sender["email"]
-    r = await http.get(BREVO_SENDERS, headers={"api-key": key, "accept": "application/json"})
+    try:
+        r = await http.get(BREVO_SENDERS, headers={"api-key": key, "accept": "application/json"})
+    except Exception as e:
+        _state.update(status="error", reason="could not reach Brevo (" + type(e).__name__ + ")", at=time.time())
+        log.warning("brevo: could not reach Brevo: %s", type(e).__name__)
+        return ""
     if r.status_code == 200:
         for s in r.json().get("senders", []):
             if s.get("active") and s.get("email"):
                 _sender["email"] = s["email"]
+                _state.update(status="ready", reason="", at=time.time())
                 return s["email"]
-    log.warning("brevo: no active sender found (status %s)", r.status_code)
+        _state.update(status="error", reason="no verified sender in Brevo (Settings > Senders)", at=time.time())
+        log.warning("brevo: the account has no active (verified) sender")
+        return ""
+    why = _brevo_reason(r)
+    if r.status_code in (401, 403) and recipients():
+        # A key restricted to "Transactional email" may send but not list senders. The caretaker's own address is
+        # usually the account's verified sender, so send as that; if Brevo refuses the email, its reason is logged.
+        guess = recipients()[0]
+        _sender["email"] = guess
+        _state.update(status="ready", reason="", at=time.time())
+        log.info("brevo: this key cannot list senders (%s), so sending as the caretaker address", r.status_code)
+        return guess
+    _state.update(status="error", reason="Brevo said %s: %s" % (r.status_code, why), at=time.time())
+    log.warning("brevo: sender lookup refused (status %s): %s", r.status_code, why)
     return ""
+
+
+async def check(http, force: bool = False) -> dict:
+    """Ask Brevo once whether emails can go out (at start-up, and from /health at most once a minute while broken)."""
+    key = _env("BREVO_API_KEY")
+    if not recipients() or not (key or dry_run()):
+        return {"email": "off"}
+    if dry_run():
+        return {"email": "ready"}
+    stale = time.time() - _state["at"] > 60
+    if force or (_state["status"] != "ready" and stale):
+        _sender.pop("email", None)
+        sender = await _from_address(http, key)
+        if sender:
+            log.info("brevo: ready, sending as %s", sender)
+    if _state["status"] == "ready":
+        return {"email": "ready"}
+    return {"email": "blocked" if _state["status"] == "error" else "unchecked", "email_problem": _state["reason"]}
 
 
 async def send(http, kind: str, said: str, level: int, photo: bytes | None, who: str) -> tuple[int, dict]:
@@ -149,7 +201,9 @@ async def send(http, kind: str, said: str, level: int, photo: bytes | None, who:
         SENT.append({"kind": kind, "to": to, "subject": subject, "text": text, "photo": len(photo or b"")})
         return 200, {"ok": True}
     sender = await _from_address(http, key)
-    if not sender:
+    if not sender:                                          # not counted: the phone may try again once it is fixed
+        _last.pop((who, kind), None)
+        _day[today] = max(0, _day.get(today, 1) - 1)
         return 503, {"ok": False, "error": "no_sender"}
     payload = {"sender": {"name": "Saathi", "email": sender}, "to": [{"email": e} for e in to],
                "subject": subject, "textContent": text, "htmlContent": html_body}
@@ -163,7 +217,12 @@ async def send(http, kind: str, said: str, level: int, photo: bytes | None, who:
         log.warning("brevo send failed: %s", type(e).__name__)
         return 502, {"ok": False, "error": "send_failed"}
     if r.status_code in (200, 201, 202):
+        _state.update(status="ready", reason="", at=time.time())
         return 200, {"ok": True}
     _last.pop((who, kind), None)
-    log.warning("brevo send refused: %s %s", r.status_code, r.text[:200])
+    _day[today] = max(0, _day.get(today, 1) - 1)
+    _sender.pop("email", None)                              # look the sender up again next time
+    why = _brevo_reason(r)
+    _state.update(status="error", reason="Brevo refused the email (%s): %s" % (r.status_code, why), at=time.time())
+    log.warning("brevo send refused: %s %s", r.status_code, why)
     return 502, {"ok": False, "error": "send_failed"}

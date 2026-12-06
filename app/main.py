@@ -70,6 +70,7 @@ async def lifespan(app: FastAPI):
     app.state.http = httpx.AsyncClient(timeout=httpx.Timeout(25.0, connect=8.0))
     provider = "mock" if MOCK else "gemini" if GEMINI_KEY else "openai" if OPENAI_KEY else "NONE (set GEMINI_API_KEY)"
     log.info("Saathi backend ready. provider=%s models=%s", provider, GEMINI_MODELS if GEMINI_KEY else OPENAI_MODEL)
+    app.state.email_check = asyncio.create_task(_email_check(app.state.http))   # logs Brevo's answer once at start
     yield
     await app.state.http.aclose()
 
@@ -385,12 +386,23 @@ def mock_scout(target: str, n: int, kind: str) -> dict:
 
 
 # ---------------------------------------------------------------- routes
+async def _email_check(http):
+    try:
+        st = await alerts.check(http, force=True)
+        log.info("email check at start: %s", st)
+    except Exception as exc:                      # never let this stop the server
+        log.warning("email check failed: %s", type(exc).__name__)
+
+
 @app.get("/health")
-async def health():
+async def health(request: Request):
     provider = "mock" if MOCK else "gemini" if GEMINI_KEY else "openai" if OPENAI_KEY else None
     model = GEMINI_MODELS[0] if provider == "gemini" else OPENAI_MODEL if provider == "openai" else provider
-    return {"ok": provider is not None, "provider": provider, "model": model, "checks": CHECKS,
-            "email": "ready" if alerts.ready() else "off"}
+    try:
+        email = await alerts.check(request.app.state.http)   # "ready", "off", or "blocked" + Brevo's reason
+    except Exception:
+        email = {"email": "ready" if alerts.ready() else "off"}
+    return {"ok": provider is not None, "provider": provider, "model": model, "checks": CHECKS, **email}
 
 
 @app.post("/alert")
